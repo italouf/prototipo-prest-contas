@@ -128,7 +128,7 @@ def _serie_pilares(fin_ytd):
 
 
 def _em_milhoes(valor):
-    return float((valor or ZERO) / MI)
+    return (valor or ZERO) / MI
 
 
 def contexto_mensal(periodo, usuario, destaque_pilar=""):

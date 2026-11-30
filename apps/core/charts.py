@@ -2,25 +2,48 @@
 
 `apps/planning/charts.py` delega para cá (saída idêntica); mensal/semestral
 usam direto com rótulos de mês/pilar. Templates emitem o SVG a partir destes
-dicionários; nenhuma matemática vive no template. Números saem arredondados
-(ponto decimal — SVG não aceita vírgula).
+dicionários; nenhuma matemática vive no template. Cálculos numéricos usam
+``Decimal`` e saem arredondados com ponto decimal (SVG não aceita vírgula).
 """
-ALTURA_MINIMA = 1.5
+from decimal import Decimal, ROUND_HALF_UP
+
+ALTURA_MINIMA = Decimal("1.5")
 OPACIDADE_DIM = 0.3
+_DOIS_DEC = Decimal("0.01")
+_UM = Decimal("1")
+_FATOR_TETO = Decimal("1.18")
+_FATOR_BARRA = Decimal("0.3")
+_MEIO = Decimal("0.5")
+_DOIS = Decimal("2")
+_QUATRO = Decimal("4")
 
 
-def _num(v):
-    return 0.0 if v is None else float(v)
+def _num(v) -> Decimal:
+    if v is None:
+        return Decimal("0")
+    if isinstance(v, Decimal):
+        return v
+    return Decimal(str(v))
 
 
-def _barra(x_esq, valor, teto, plot_h, base_y, larg_barra):
+def _q2(v: Decimal) -> Decimal:
+    return v.quantize(_DOIS_DEC, rounding=ROUND_HALF_UP)
+
+
+def _barra(x_esq: Decimal, valor, teto: Decimal, plot_h: Decimal, base_y: Decimal, larg_barra: Decimal):
     numerico = _num(valor)
     h = max(ALTURA_MINIMA, numerico / teto * plot_h) if numerico > 0 else ALTURA_MINIMA
     y = base_y - h
-    return {"x": round(x_esq, 2), "y": round(y, 2),
-            "w": round(larg_barra, 2), "h": round(h, 2), "valor": valor,
-            "disponivel": valor is not None,
-            "cx": round(x_esq + larg_barra / 2, 2), "ry": round(y - 4, 2)}
+    return {
+        "x": _q2(x_esq),
+        "y": _q2(y),
+        "w": _q2(larg_barra),
+        "h": _q2(h),
+        "valor": valor,
+        "disponivel": valor is not None,
+        "cx": _q2(x_esq + larg_barra / _DOIS),
+        "ry": _q2(y - _QUATRO),
+    }
 
 
 def geometria_barras(eixos, serie_a, serie_b, destaque, *, largura, altura, pad,
@@ -38,32 +61,37 @@ def geometria_barras(eixos, serie_a, serie_b, destaque, *, largura, altura, pad,
     if len(vals_a) != n or len(vals_b) != n:
         raise ValueError(
             f"séries com {len(vals_a)}/{len(vals_b)} valores para {n} rótulos")
-    teto = max([1, *vals_a, *vals_b]) * 1.18
-    plot_w = largura - pad["esq"] - pad["dir"]
-    plot_h = altura - pad["topo"] - pad["base"]
-    base_y = pad["topo"] + plot_h
-    larg_grupo = plot_w / n
-    larg_barra = min(larg_barra_max, larg_grupo * 0.3)
+    teto = max([_UM, *vals_a, *vals_b]) * _FATOR_TETO
+    pad_esq = _num(pad["esq"])
+    pad_dir = _num(pad["dir"])
+    pad_topo = _num(pad["topo"])
+    pad_base = _num(pad["base"])
+    plot_w = _num(largura) - pad_esq - pad_dir
+    plot_h = _num(altura) - pad_topo - pad_base
+    base_y = pad_topo + plot_h
+    larg_grupo = plot_w / Decimal(n)
+    larg_barra = min(_num(larg_barra_max), larg_grupo * _FATOR_BARRA)
+    espaco_d = _num(espaco)
 
     grupos = []
     for i in range(n):
-        centro = pad["esq"] + larg_grupo * (i + 0.5)
+        centro = pad_esq + larg_grupo * (Decimal(i) + _MEIO)
         sel = destaque is not None and i == destaque
         grupos.append({
             "eixo": eixos[i],
-            "cx_eixo": round(centro, 2),
-             "a": _barra(centro - espaco / 2 - larg_barra, valores_a[i],
-                         teto, plot_h, base_y, larg_barra),
-             "b": _barra(centro + espaco / 2, valores_b[i],
-                         teto, plot_h, base_y, larg_barra),
+            "cx_eixo": _q2(centro),
+            "a": _barra(centro - espaco_d / _DOIS - larg_barra, valores_a[i],
+                        teto, plot_h, base_y, larg_barra),
+            "b": _barra(centro + espaco_d / _DOIS, valores_b[i],
+                        teto, plot_h, base_y, larg_barra),
             "opacidade": 1 if (destaque is None or sel) else OPACIDADE_DIM,
             "destaque": sel,
             "divisor": divisor is not None and i == divisor,
-            "divisor_x": round(pad["esq"] + larg_grupo * divisor, 2)
-            if divisor is not None else 0.0,
+            "divisor_x": _q2(pad_esq + larg_grupo * Decimal(divisor))
+            if divisor is not None else Decimal("0.00"),
         })
     return {
-        "largura": largura, "altura": altura, "base_y": round(base_y, 2),
+        "largura": largura, "altura": altura, "base_y": _q2(base_y),
         "topo_y": pad["topo"], "divisor_y1": pad["topo"] - 6,
         "eixo_y1": altura - pad["base"] + 18,
         "eixo_y2": altura - pad["base"] + 31,

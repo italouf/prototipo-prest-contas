@@ -1,6 +1,50 @@
 /* Componentes Alpine globais do Portal QuIIN (carregados antes do Alpine).
    Ficam globais para continuarem disponíveis após navegação com hx-boost. */
 
+/* Guarda global contra mutação acidental de <input type="number"> pela roda do mouse:
+   evita que rolar a página sobre um campo focado (step="0.01") altere "100000" para "99999.99". */
+document.addEventListener('wheel', function (event) {
+  var ativo = document.activeElement;
+  if (ativo && ativo.tagName === 'INPUT' && ativo.type === 'number') {
+    ativo.blur();
+  }
+}, { passive: true });
+
+/* Validação estrita de string decimal (pt-BR ou ISO) sem depender de parseFloat permissivo. */
+function quiinNormalizarDecimalStr(bruto) {
+  var texto = String(bruto == null ? '' : bruto)
+    .replace(/\u00a0/g, '')
+    .replace(/R\$/gi, '')
+    .replace(/\s+/g, '')
+    .trim();
+  if (!texto) return '';
+  if (!/^[+-]?\d[\d.,]*$/.test(texto)) return null;
+  var temVirgula = texto.indexOf(',') !== -1;
+  var temPonto = texto.indexOf('.') !== -1;
+  if (temVirgula && temPonto) {
+    if (texto.lastIndexOf(',') > texto.lastIndexOf('.')) {
+      var partesBr = texto.split(',');
+      if (partesBr.length !== 2) return null;
+      if (partesBr[0].indexOf('.') !== -1 && !/^[+-]?\d{1,3}(?:\.\d{3})+$/.test(partesBr[0])) return null;
+      return partesBr[0].replace(/\./g, '') + '.' + partesBr[1];
+    }
+    var partesUs = texto.split('.');
+    if (partesUs.length !== 2) return null;
+    if (partesUs[0].indexOf(',') !== -1 && !/^[+-]?\d{1,3}(?:,\d{3})+$/.test(partesUs[0])) return null;
+    return partesUs[0].replace(/,/g, '') + '.' + partesUs[1];
+  }
+  if (temVirgula) {
+    if ((texto.match(/,/g) || []).length === 1) return texto.replace(',', '.');
+    if (/^[+-]?\d{1,3}(?:,\d{3})+$/.test(texto)) return texto.replace(/,/g, '');
+    return null;
+  }
+  if (temPonto && (texto.match(/\./g) || []).length > 1) {
+    if (/^[+-]?\d{1,3}(?:\.\d{3})+$/.test(texto)) return texto.replace(/\./g, '');
+    return null;
+  }
+  return texto;
+}
+
 window.quiinAtualizarPilares = function (form) {
   var caixas = Array.from(form.querySelectorAll('input[name="pilares"]'));
   var total = caixas.filter(function (caixa) { return caixa.checked; }).length;
@@ -143,14 +187,17 @@ document.addEventListener("alpine:init", function () {
         this.erro = "";
         if (this.valor === "" || this.valor === null) return;
         if (tipo === "TXT") return;
-        var texto = String(this.valor).replace(/\./g, "").replace(",", ".");
-        var numero = parseFloat(texto);
-        if (isNaN(numero) || !isFinite(texto)) {
+        var normalizado = quiinNormalizarDecimalStr(this.valor);
+        if (normalizado === null || !/^[+-]?\d+(?:\.\d+)?$/.test(normalizado)) {
           this.erro = "Valor numérico inválido.";
           return;
         }
-        if (tipo === "PER" && numero > 100) {
-          this.erro = "Percentual não pode passar de 100.";
+        if (tipo === "PER") {
+          var inteiro = parseInt(normalizado.split(".")[0], 10);
+          var fracao = normalizado.split(".")[1] || "";
+          if (inteiro > 100 || (inteiro === 100 && /[1-9]/.test(fracao))) {
+            this.erro = "Percentual não pode passar de 100.";
+          }
         }
       },
       init: function () {
@@ -220,7 +267,9 @@ document.addEventListener("alpine:init", function () {
     if (TIPOS.indexOf((colunas[2] || "").trim()) === -1) erros.push("Tipo deve ser EMBRAPII, AT ou OUTRAS_FONTES.");
     [3, 4].forEach(function (i) {
       var valor = (colunas[i] || "").trim();
-      if (valor !== "" && isNaN(parseFloat(valor))) erros.push("Coluna " + (i + 1) + " deve ser numérica.");
+      if (valor !== "" && quiinNormalizarDecimalStr(valor) === null) {
+        erros.push("Coluna " + (i + 1) + " deve ser numérica.");
+      }
     });
     return erros;
   }

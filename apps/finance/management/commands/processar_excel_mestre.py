@@ -3,7 +3,6 @@
 Uso:
     python manage.py processar_excel_mestre --arquivo planilha.xlsx --periodo "2026-04" [--aplicar]
 """
-import json
 import os
 from datetime import date
 from decimal import Decimal
@@ -11,6 +10,7 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 
+from apps.core.decimals import json_dumps_decimal, quantizar_financeiro
 from apps.finance.excel_mestre import aplicar_consolidado, consolidar_excel
 from apps.periods.models import Periodo
 
@@ -46,14 +46,14 @@ class Command(BaseCommand):
                 "competencia": l["competencia"],
                 "pilar": l["pilar"],
                 "tipo_recurso": l["tipo_recurso"],
-                "valor_captado": float(l["valor_captado"]) if isinstance(l["valor_captado"], Decimal) else l["valor_captado"],
-                "valor_executado": float(l["valor_executado"]) if isinstance(l["valor_executado"], Decimal) else l["valor_executado"],
+                "valor_captado": quantizar_financeiro(l["valor_captado"]) if isinstance(l["valor_captado"], Decimal) else l["valor_captado"],
+                "valor_executado": quantizar_financeiro(l["valor_executado"]) if isinstance(l["valor_executado"], Decimal) else l["valor_executado"],
                 "observacao": l["observacao"],
             }
             for l in resultado["linhas"]
         ]
         if not opcoes["aplicar"]:
-            self.stdout.write(json.dumps(linhas, ensure_ascii=False, indent=2))
+            self.stdout.write(json_dumps_decimal(linhas, ensure_ascii=False, indent=2))
             return
         periodo = Periodo.objects.filter(competencia=competencia).first()
         if periodo is None:
@@ -65,4 +65,4 @@ class Command(BaseCommand):
         except ValidationError as exc:
             raise CommandError("; ".join(exc.messages))
         self.stderr.write(log)
-        self.stdout.write(json.dumps(linhas, ensure_ascii=False, indent=2))
+        self.stdout.write(json_dumps_decimal(linhas, ensure_ascii=False, indent=2))

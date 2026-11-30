@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.accountability.models import KpiAcompanhamento, ProjetoFinanceiro, ResumoFinanceiro
 from apps.audit.services import registrar_auditoria
+from apps.core.decimals import para_decimal_seguro
 from apps.core.permissions import eh_gestor, pode_lancar, usuario_pode_pilar
 from .models import BaseOperacional, IndicadorOperacional, LancamentoOperacional, ProjetoFinanceiroFonte
 
@@ -117,11 +118,10 @@ def confirmar_base(acomp, competencia, usuario, justificativa="", reconciliar=Fa
 
 def parse_valor(indicador, bruto):
     try:
-        texto = str(bruto).strip().replace(" ", "")
-        if "," in texto:
-            texto = texto.replace(".", "").replace(",", ".")
-        valor = Decimal(texto)
+        valor = para_decimal_seguro(bruto)
     except (InvalidOperation, ValueError):
+        raise ValidationError("Informe um valor numérico válido.")
+    if valor is None:
         raise ValidationError("Informe um valor numérico válido.")
     if not valor.is_finite() or valor < 0 or valor >= Decimal("1000000000000"):
         raise ValidationError("Valor fora do intervalo permitido.")

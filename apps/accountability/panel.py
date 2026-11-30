@@ -39,7 +39,7 @@ corrigem `meta_total`/`acumulado` pela diferença em relação ao ano importado.
 O editor do Geral usa `ano=0` para definir explicitamente os valores do ciclo
 completo, com prioridade sobre esse cálculo.
 """
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from apps.pillars.models import Pilar
 from apps.planning.services import (
@@ -430,8 +430,8 @@ def _visao_financeiro_geral(acomp, pilares_selecionados=None):
             "pct_meta": pct_meta, "pct_exec": pct_exec,
             "pct_meta_inteiro": pct_inteiro(captado, meta) if captado is not None else None,
             "pct_exec_inteiro": pct_inteiro(realizado, captado) if realizado is not None else None,
-            "anel_meta": round(float(min(max(pct_meta, 0), 100)), 2) if pct_meta is not None else 0,
-            "anel_exec": round(float(min(max(pct_exec, 0), 100)), 2) if pct_exec is not None else 0,
+            "anel_meta": min(max(Decimal(pct_meta), Decimal("0")), Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if pct_meta is not None else Decimal("0"),
+            "anel_exec": min(max(Decimal(pct_exec), Decimal("0")), Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if pct_exec is not None else Decimal("0"),
         }
     fontes = [
         {"codigo": codigo, "rotulo": ROTULOS_PAINEL[codigo],

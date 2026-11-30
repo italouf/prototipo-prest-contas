@@ -1,6 +1,7 @@
 """Formulários dinâmicos baseados nas listas oficiais EMBRAPII v3.1."""
 from django import forms
 
+from apps.core.decimals import DecimalPtBrFormField
 from apps.projects.models import Projeto
 
 from .integracao import listar_projetos_oficiais_para_pilar, validar_vinculo_projeto_oficial
@@ -19,7 +20,7 @@ def build_tab_record_form(spec: TabFormSpec, ciclo=None, *args, **kwargs) -> for
         def __init__(self, *f_args, **f_kwargs):
             super().__init__(*f_args, **f_kwargs)
             sugestoes = get_project_code_suggestions(ciclo, spec) if ciclo else []
-            for fname, field in self.fields.items():
+            for fname, field in list(self.fields.items()):
                 # 0. Seletor de projeto do portfólio oficial (Fase 1: FINANCEIRO_GERAL -> Semestral)
                 if fname == "projeto_oficial" and spec.portfolio_pilar_codigo:
                     projetos_qs = Projeto.objects.filter(
@@ -56,18 +57,33 @@ def build_tab_record_form(spec: TabFormSpec, ciclo=None, *args, **kwargs) -> for
                     )
                     continue
 
-                # 2. Datas com input HTML5 compatível
+                # 2. Campos financeiros / decimais com Decimal exato (sem <input type="number" step="0.01">)
+                if isinstance(field, forms.DecimalField):
+                    self.fields[fname] = DecimalPtBrFormField(
+                        label=field.label,
+                        required=field.required,
+                        initial=field.initial,
+                        help_text=field.help_text,
+                        max_digits=field.max_digits,
+                        decimal_places=field.decimal_places,
+                        min_value=field.min_value,
+                        max_value=field.max_value,
+                        validators=field.validators,
+                    )
+                    continue
+
+                # 3. Datas com input HTML5 compatível
                 if isinstance(field, forms.DateField):
                     field.widget = forms.DateInput(
                         attrs={"type": "date"}, format="%Y-%m-%d"
                     )
                     field.input_formats = ["%Y-%m-%d", "%d/%m/%Y"]
 
-                # 3. Textarea compacto
+                # 4. Textarea compacto
                 if isinstance(field.widget, forms.Textarea):
                     field.widget.attrs.setdefault("rows", 3 if not spec.is_comment_sheet else 5)
 
-                # 4. Datalist de códigos gerados para abas vinculadas
+                # 5. Datalist de códigos gerados para abas vinculadas
                 if fname == "codigo_projeto" and sugestoes:
                     field.widget.attrs["list"] = f"dl-{spec.slug}-projetos"
                     field.help_text = (

@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.audit.services import registrar_auditoria
+from apps.core.decimals import para_decimal_seguro
 from apps.accountability import overrides as overrides_prestacao
 from apps.accountability import panel as painel_prestacao
 from apps.accountability.models import Acompanhamento, KpiAcompanhamento
@@ -35,9 +36,9 @@ ACAO_BAIXAR = "baixar"
 ACAO_RESTAURAR = "restaurar"
 
 
-def _float_series(values):
-    """Converte séries para SVG preservando ``None`` como indisponível."""
-    return [None if value is None else float(value) for value in values]
+def _decimal_series(values):
+    """Preserva séries financeiras em ``Decimal`` (mantendo ``None`` como indisponível)."""
+    return [None if value is None else (value if isinstance(value, Decimal) else Decimal(str(value))) for value in values]
 
 
 def contexto_painel(ano_param, base_param, usuario, acompanhamento=None, pilares_selecionados=None, periodo=None):
@@ -87,15 +88,15 @@ def contexto_painel(ano_param, base_param, usuario, acompanhamento=None, pilares
         "base_param": base_param,
         "geo_fonte": {
             chave: geometria_fonte(
-                _float_series(bloco["serie_previsto"]),
-                _float_series(bloco["serie_executado"]),
+                _decimal_series(bloco["serie_previsto"]),
+                _decimal_series(bloco["serie_executado"]),
                 destaque,
             )
             for chave, bloco in painel["graficos"].items()
         },
         "geo_ppi": geometria_pilares_ppi(
-            _float_series(bloco_ppi["serie_previsto"]),
-            _float_series(bloco_ppi["serie_executado"]),
+            _decimal_series(bloco_ppi["serie_previsto"]),
+            _decimal_series(bloco_ppi["serie_executado"]),
         ) if bloco_ppi and len(bloco_ppi["serie_previsto"]) == len(PILARES_PPI) else None,
         "grade_edicao": grade,
         "grade_edicao_geral": grade_geral,
@@ -217,8 +218,8 @@ def contexto_pilar(pilar, ano_param, base_param, usuario, acompanhamento=None, p
         "ano_param": ano_param,
         "base_param": base_param,
         "geo_pilar": None if pp.get("visao_financeira_pilar") or combinado else geometria_fonte(
-            _float_series(pp["serie_previsto"]),
-            _float_series(pp["serie_executado"]),
+            _decimal_series(pp["serie_previsto"]),
+            _decimal_series(pp["serie_executado"]),
             destaque,
         ),
         "grade_edicao": grade,
@@ -271,8 +272,10 @@ def _parse_grade(post, codigos_permitidos):
         if codigo not in codigos_permitidos:
             raise PermissionError(codigo)
         try:
-            valor = Decimal(str(bruto).strip().replace(" ", "").replace(",", "."))
+            valor = para_decimal_seguro(bruto)
         except InvalidOperation:
+            raise ValueError(f"valor inválido: {chave}")
+        if valor is None:
             raise ValueError(f"valor inválido: {chave}")
         if valor < 0 or valor >= LIMITE_VALOR:
             raise ValueError(f"valor fora do intervalo: {chave}")
@@ -306,14 +309,16 @@ def _parse_grade_overrides(post, acomp=None):
             raise ValueError(f"base inválida: {chave}")
         if campo not in overrides_prestacao.CAMPOS:
             raise ValueError(f"campo inválido: {chave}")
-        limpo = str(bruto).strip().replace(" ", "").replace(",", ".")
-        if limpo == "":
+        if str(bruto).strip() == "":
             itens.append((int(ano_s), codigo, base, campo, None))
             continue
         try:
-            valor = Decimal(limpo)
+            valor = para_decimal_seguro(bruto)
         except InvalidOperation:
             raise ValueError(f"valor inválido: {chave}")
+        if valor is None:
+            itens.append((int(ano_s), codigo, base, campo, None))
+            continue
         if not valor.is_finite() or valor < 0 or valor >= LIMITE_VALOR:
             raise ValueError(f"valor fora do intervalo: {chave}")
         if base == "fisico" and codigo in percentuais:

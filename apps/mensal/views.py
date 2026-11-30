@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import json
 import urllib.parse
 
@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.audit.services import registrar_auditoria
+from apps.core.decimals import para_decimal_seguro
 from apps.core.permissions import (
     eh_gestor,
     pode_editar_mensal_embrapii,
@@ -69,19 +70,13 @@ def _parse_competencia(bruto: str, estrito: bool = False) -> date | None:
 
 
 def _parse_decimal_ptbr(bruto: str, tipo: str) -> Decimal | None:
-    txt = (bruto or "").strip().replace("R$", "").replace(" ", "")
+    txt = (bruto or "").strip()
     if not txt or txt == "-":
         return None
-    if "," in txt:
-        txt = txt.replace(".", "").replace(",", ".")
-    val = Decimal(txt)
-    if not val.is_finite() or val < 0:
-        raise InvalidOperation("Valor negativo ou inválido.")
-    if tipo == "INT":
-        return val.quantize(Decimal("1"))
-    if tipo == "MON":
-        return val.quantize(Decimal("0.01"))
-    return val
+    casas = 0 if tipo == "INT" else (2 if tipo == "MON" else None)
+    return para_decimal_seguro(
+        txt, casas=casas, permitir_negativo=False, rounding=ROUND_HALF_UP
+    )
 
 
 def _url_mensal(competencia: date, aba: str = "previa", extras: dict | None = None) -> str:

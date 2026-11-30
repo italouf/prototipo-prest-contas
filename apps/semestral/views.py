@@ -1,5 +1,6 @@
 """Views da Prestação de Contas SEMESTRAL (QuIIN / SENAI CIMATEC - EMBRAPII v3.1)."""
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
 from django.contrib import messages
@@ -15,6 +16,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.audit.services import registrar_auditoria
+from apps.core.decimals import formatar_decimal_ptbr, formatar_moeda_ptbr
 from apps.core.permissions import (
     eh_auditor,
     eh_gestor,
@@ -501,12 +503,29 @@ def acesso_direto(request, token):
     return redirect(destino)
 
 
+_CAMPOS_MONETARIOS_SEMESTRAL = {
+    "valor",
+    "contrib_ano1",
+    "contrib_ano2",
+    "contrib_ano3",
+    "contrib_ano4",
+    "contrib_total",
+    "valor_total_planejado",
+    "valor_alavancagem",
+    "valor_executado",
+}
+
+
 def _serialize_cell_display(obj, attr_name: str):
     val = getattr(obj, attr_name, "")
     if val is None or val == "":
         return "—"
     if isinstance(val, date):
         return val.strftime("%d/%m/%Y")
+    if isinstance(val, Decimal):
+        if attr_name in _CAMPOS_MONETARIOS_SEMESTRAL:
+            return formatar_moeda_ptbr(val)
+        return formatar_decimal_ptbr(val, casas=1)
     return val
 
 

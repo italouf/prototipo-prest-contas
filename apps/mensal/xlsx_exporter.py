@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from io import BytesIO
 import json
 import re
@@ -178,9 +178,9 @@ def _valor_excel_indicador(val: Optional[Decimal], tipo: str) -> Any:
     if val is None:
         return None
     if tipo == "INT":
-        return int(val.quantize(Decimal("1")))
+        return int(val.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     if tipo == "MON":
-        return val.quantize(Decimal("0.01"))
+        return val.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return val
 
 

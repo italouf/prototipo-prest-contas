@@ -55,8 +55,8 @@ def _grafico(linhas):
     mi = Decimal("1000000")
     return geometria_barras(
         [(linha["rotulo"], "") for linha in linhas],
-        [None if linha["recurso"] is None else float(linha["recurso"] / mi) for linha in linhas],
-        [None if linha["realizado"] is None else float(linha["realizado"] / mi) for linha in linhas],
+        [None if linha["recurso"] is None else Decimal(linha["recurso"]) / mi for linha in linhas],
+        [None if linha["realizado"] is None else Decimal(linha["realizado"]) / mi for linha in linhas],
         None, largura=1000, altura=230,
         pad={"esq": 25, "dir": 25, "topo": 35, "base": 44},
         larg_barra_max=64, espaco=10,

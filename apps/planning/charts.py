@@ -4,7 +4,9 @@ Os templates emitem o SVG a partir destes dicionários; nenhuma matemática
 vive no template. O eixo anual mostra somente os quatro anos do programa;
 totais acumulados ficam nos cards/tabelas, nunca como um quinto ano.
 """
-from apps.core.charts import ALTURA_MINIMA, OPACIDADE_DIM, _num, geometria_barras
+from decimal import Decimal
+
+from apps.core.charts import ALTURA_MINIMA, OPACIDADE_DIM, _num, _q2, geometria_barras
 
 LARGURA_FONTE, ALTURA_FONTE = 430, 268
 PAD_FONTE = {"esq": 8, "dir": 8, "topo": 26, "base": 46}
@@ -47,51 +49,64 @@ def geometria_consolidado(series, destaque):
     nomes = list(series.keys())
     valores = {n: list(series[n]) for n in nomes}
     vals = {n: [_num(v) for v in valores[n]] for n in nomes}
-    teto = max([1, *[v for serie in vals.values() for v in serie]]) * 1.12
-    plot_w = LARGURA_CONSOL - PAD_CONSOL["esq"] - PAD_CONSOL["dir"]
-    plot_h = ALTURA_CONSOL - PAD_CONSOL["topo"] - PAD_CONSOL["base"]
-    base_y = PAD_CONSOL["topo"] + plot_h
-    larg_grupo = plot_w / 4
-    bloco = LARGURA_BARRA_CONSOL * 3 + ESPACO_CONSOL * 2
+    teto = max([Decimal("1"), *[v for serie in vals.values() for v in serie]]) * Decimal("1.12")
+    pad_esq = Decimal(PAD_CONSOL["esq"])
+    pad_dir = Decimal(PAD_CONSOL["dir"])
+    pad_topo = Decimal(PAD_CONSOL["topo"])
+    pad_base = Decimal(PAD_CONSOL["base"])
+    plot_w = Decimal(LARGURA_CONSOL) - pad_esq - pad_dir
+    plot_h = Decimal(ALTURA_CONSOL) - pad_topo - pad_base
+    base_y = pad_topo + plot_h
+    larg_grupo = plot_w / Decimal("4")
+    larg_barra = Decimal(LARGURA_BARRA_CONSOL)
+    espaco = Decimal(ESPACO_CONSOL)
+    bloco = larg_barra * Decimal("3") + espaco * Decimal("2")
 
     grupos = []
     for i in range(4):
-        centro = PAD_CONSOL["esq"] + larg_grupo * (i + 0.5)
-        x0 = centro - bloco / 2
+        centro = pad_esq + larg_grupo * (Decimal(i) + Decimal("0.5"))
+        x0 = centro - bloco / Decimal("2")
         barras = []
         for j, nome in enumerate(nomes):
             valor = valores[nome][i]
             v = vals[nome][i]
             h = max(ALTURA_MINIMA, v / teto * plot_h) if v > 0 else ALTURA_MINIMA
-            x_barra = x0 + j * (LARGURA_BARRA_CONSOL + ESPACO_CONSOL)
+            x_barra = x0 + Decimal(j) * (larg_barra + espaco)
             y_barra = base_y - h
-            barras.append({"serie": nome, "valor": valor,
-                           "disponivel": valor is not None,
-                           "x": round(x_barra, 2),
-                           "y": round(y_barra, 2),
-                           "cx": round(x_barra + LARGURA_BARRA_CONSOL / 2, 2),
-                           "ry": round(y_barra - 4, 2),
-                           "w": LARGURA_BARRA_CONSOL, "h": round(h, 2)})
+            barras.append({
+                "serie": nome, "valor": valor,
+                "disponivel": valor is not None,
+                "x": _q2(x_barra),
+                "y": _q2(y_barra),
+                "cx": _q2(x_barra + larg_barra / Decimal("2")),
+                "ry": _q2(y_barra - Decimal("4")),
+                "w": LARGURA_BARRA_CONSOL, "h": _q2(h),
+            })
         sel = destaque is not None and i == destaque
         grupos.append({
             "eixo": f"Ano {i + 1}: {2024 + i}",
             "categoria": f"Ano {i + 1} {2024 + i}",
-            "cx_eixo": round(centro, 2),
+            "cx_eixo": _q2(centro),
             "barras": barras,
             "fundo": sel,
-            "x0": round(centro - larg_grupo / 2 + 6, 2),
-            "largura_fundo": round(larg_grupo - 12, 2),
+            "x0": _q2(centro - larg_grupo / Decimal("2") + Decimal("6")),
+            "largura_fundo": _q2(larg_grupo - Decimal("12")),
             "opacidade": 1 if (destaque is None or sel) else OPACIDADE_DIM,
         })
-    passo = teto / 4
-    linhas_grade = [{"valor": round(passo * s, 2), "y": round(base_y - passo * s / teto * plot_h, 2),
-                    "lx": PAD_CONSOL["esq"] - 8 - 4,
-                    "ly": round(base_y - passo * s / teto * plot_h + 4, 2)}
-                   for s in range(5)]
+    passo = teto / Decimal("4")
+    linhas_grade = [
+        {
+            "valor": _q2(passo * Decimal(s)),
+            "y": _q2(base_y - passo * Decimal(s) / teto * plot_h),
+            "lx": PAD_CONSOL["esq"] - 8 - 4,
+            "ly": _q2(base_y - passo * Decimal(s) / teto * plot_h + Decimal("4")),
+        }
+        for s in range(5)
+    ]
     return {
-        "largura": LARGURA_CONSOL, "altura": ALTURA_CONSOL, "base_y": round(base_y, 2),
-        "eixo_y": round(base_y + 22, 2), "grade_x": PAD_CONSOL["esq"] - 8,
+        "largura": LARGURA_CONSOL, "altura": ALTURA_CONSOL, "base_y": _q2(base_y),
+        "eixo_y": _q2(base_y + Decimal("22")), "grade_x": PAD_CONSOL["esq"] - 8,
         "grade_x2": LARGURA_CONSOL - PAD_CONSOL["dir"],
-        "topo_y": PAD_CONSOL["topo"], "fundo_h": round(base_y - PAD_CONSOL["topo"], 2),
+        "topo_y": PAD_CONSOL["topo"], "fundo_h": _q2(base_y - pad_topo),
         "grupos": grupos, "linhas_grade": linhas_grade, "series": nomes,
     }

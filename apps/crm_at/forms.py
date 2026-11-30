@@ -1,5 +1,9 @@
 """Formulários de cadastro do CRM AT (Task A — Portal QuIIN)."""
+from decimal import Decimal
+
 from django import forms
+
+from apps.core.decimals import DecimalPtBrFormField
 
 from .models import Empresa, Oportunidade
 
@@ -16,6 +20,12 @@ class OportunidadeForm(forms.ModelForm):
         max_length=150,
         widget=forms.TextInput(attrs={"list": "empresas-lista", "autocomplete": "off"}),
         help_text="Digite o nome exato de uma empresa cadastrada; sugestões aparecem enquanto você digita.",
+    )
+    valor_previsto = DecimalPtBrFormField(
+        label="Valor previsto (R$)",
+        max_digits=14,
+        decimal_places=2,
+        min_value=Decimal("0"),
     )
 
     class Meta:

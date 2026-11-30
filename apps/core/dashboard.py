@@ -4,11 +4,11 @@ Funções puras: recebem as `linhas` já calculadas pela view (sem novas queries
 Farol alinhado ao painel anual (L20): ok ≥90 · parcial ≥50 · crítica <50.
 Exibição de % nunca arredonda para cima (L24): não contradiz o farol.
 """
-import json
-from decimal import Decimal, ROUND_FLOOR
+from decimal import Decimal, ROUND_FLOOR, ROUND_HALF_UP
 
 from django.urls import reverse
 
+from apps.core.decimals import ZERO, json_dumps_decimal, quantizar_financeiro
 from apps.planning.services import faixa as faixa_anual
 
 NIVEL_OK = "ok"
@@ -43,13 +43,17 @@ def kpi_por_pilar(linhas):
         percentual = None
         if percentuais:
             percentual = sum(percentuais, Decimal("0")) / len(percentuais)
+        barra_pct = min(
+            Decimal(percentual) if percentual is not None else ZERO,
+            Decimal("100"),
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         kpis.append(
             {
                 "pilar": linha["pilar"],
                 "percentual": percentual,
                 "percentual_fmt": _formatar_percentual(percentual),
                 "faixa": _nivel(percentual),
-                "barra_pct": float(min(percentual or 0, 100)),
+                "barra_pct": barra_pct,
                 "com_meta": com_meta,
                 "atingidos": atingidos,
                 "pendentes": pendentes,
@@ -130,17 +134,21 @@ def avisos_do_dashboard(periodo, pendencias, status_counts, total_pendencias):
 
 
 def graficos_dados(chart_mensal, chart_financeiro):
-    """Serializa os dados dos gráficos como JSON seguro."""
+    """Serializa os dados dos gráficos como JSON numérico exato em ``Decimal``."""
     mensal = [
-        {"rotulo": p["rotulo"], "captado": float(p["captado"] or 0), "executado": float(p["executado"] or 0)}
+        {
+            "rotulo": p["rotulo"],
+            "captado": quantizar_financeiro(p["captado"] or ZERO),
+            "executado": quantizar_financeiro(p["executado"] or ZERO),
+        }
         for p in chart_mensal
     ]
     financeiro = [
         {
             "nome": p["nome"],
-            "captado": float(p["captado"] or 0),
-            "executado": float(p["executado"] or 0),
+            "captado": quantizar_financeiro(p["captado"] or ZERO),
+            "executado": quantizar_financeiro(p["executado"] or ZERO),
         }
         for p in chart_financeiro
     ]
-    return json.dumps(mensal), json.dumps(financeiro)
+    return json_dumps_decimal(mensal), json_dumps_decimal(financeiro)
