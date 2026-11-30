@@ -757,3 +757,314 @@ body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-title 
   .pillar-chart-stage { break-inside: avoid; }
   .pillar-chart-track { background: #ededf2; }
 }
+
+/* ==========================================================================
+   Modo noturno interno dos dashboards (Visão Geral e Pilares) + destaques
+   Topbar (#app-header), sidebar (.sidebar) e footer permanecem inalterados.
+   ========================================================================== */
+
+/* Padrão unificado de legendas de unidade (em R$ milhões / em R$) em todas as tabelas. */
+.overview-table caption {
+  padding: 10px 14px;
+  text-align: left;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .7px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border);
+}
+.overview-table caption small {
+  margin-left: 8px;
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: .88;
+}
+
+@media screen {
+  /* Preenche toda a área interna entre a topbar e o rodapé sem frestas claras. */
+  body:has(.overview-dashboard) .app-workspace { min-height: 100vh; background: #0f0d22; }
+  body:has(.overview-dashboard) #main { flex: 1 0 auto; }
+
+  /* Paleta do modo noturno aplicada exclusivamente à área interna (#main e .overview-dashboard). */
+  #main:has(.overview-dashboard),
+  .overview-dashboard {
+    --color-surface: #0f0d22;
+    --color-surface-2: #1b1641;
+    --color-border: #2e2a52;
+    --color-text: #eef0f7;
+    --color-text-muted: #a7abc4;
+    --overview-track: #34304d;
+    background: var(--color-surface);
+    color: var(--color-text);
+    color-scheme: dark;
+  }
+
+  /* Componentes internos adaptados ao fundo escuro (sem depender de html.dark). */
+  .overview-dashboard .overview-table .overview-pillar-heading th {
+    background: #231e4d;
+    color: #d6d2ff;
+  }
+  .overview-dashboard .overview-notice {
+    background: #1b3148;
+    color: #a3d2ff;
+    border-color: #305676;
+  }
+  .overview-dashboard .overview-year-groups th:nth-child(2) {
+    background: #1c3258;
+    color: #a8d8ff;
+    border-bottom: 2px solid #38bdf8;
+  }
+  .overview-dashboard .overview-year-groups th:nth-child(3) {
+    background: #2e2a52;
+    color: #cbc7ff;
+    border-bottom: 2px solid #8b7cf6;
+  }
+  .overview-dashboard .overview-annual-ppi-table .overview-year-groups th:nth-child(4) {
+    background: #252250;
+    color: #c7d2fe;
+    border-bottom: 2px solid #6366f1;
+  }
+  .overview-dashboard .overview-annual-ppi-table .overview-year-groups th:nth-child(5) {
+    background: #17334d;
+    color: #93e2ff;
+    border-bottom: 2px solid #38bdf8;
+  }
+  .overview-dashboard .overview-annual-ppi-table .overview-year-groups th:nth-child(6) {
+    background: #143635;
+    color: #a7f3d0;
+    border-bottom: 2px solid #2ebf7d;
+  }
+  .overview-dashboard .overview-missing {
+    background: repeating-linear-gradient(135deg, #27233e, #27233e 4px, #302b49 4px, #302b49 8px);
+    color: #8b89a8;
+  }
+  .overview-dashboard .pillar-project-group th {
+    background: #262152;
+    color: #dcd9ff;
+  }
+  .overview-dashboard .pillar-total-row,
+  .overview-dashboard .overview-program-total .overview-total-row {
+    background: #262152;
+    color: #eef0f7;
+  }
+  .overview-dashboard .pillar-total-row,
+  .overview-dashboard .overview-program-total {
+    border-top: 2px solid #8b7cf6;
+  }
+  .overview-dashboard .overview-physical-annual-table thead tr:first-child th {
+    background: #262152;
+    color: #dcd9ff;
+  }
+  .overview-dashboard .overview-pillars-menu,
+  .overview-dashboard .overview-more-actions > div {
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .55);
+  }
+  .overview-dashboard .overview-pillars-menu input { accent-color: #8b7cf6; }
+  .overview-dashboard .overview-pillars-actions button[type="submit"],
+  .overview-dashboard .overview-action-primary {
+    background: #5b4cf0;
+    border-color: #5b4cf0;
+    color: #ffffff;
+  }
+  .overview-dashboard .overview-card-title button,
+  .overview-dashboard .overview-accordion-title button {
+    border-color: #6b6893;
+    color: #c2c0dc;
+  }
+  .overview-dashboard .project-deliverables a,
+  .overview-dashboard .project-editor a {
+    color: #93c5fd;
+  }
+  .overview-dashboard .pillar-chart-orcado { background: #6c6896; }
+  .overview-dashboard .pillar-chart-realizado { background: #8b7cf6; }
+  .overview-dashboard .pillar-chart-projetado_2026 { background: #38bdf8; }
+  .overview-dashboard .pillar-chart-projetado_2027 { background: #c4b5fd; }
+  .overview-dashboard [data-testid="farol-modal"] [role="dialog"] {
+    background: #1b1641;
+    color: #eef0f7;
+    border-color: #2e2a52;
+  }
+
+  /* Destaques visuais no modo noturno: Recurso PPI (violeta), Captação (ciano/azul-céu) e Execução (verde quântico). */
+  .overview-dashboard [data-testid="kpi-ppi"] {
+    border-color: rgba(139, 124, 246, .48);
+    border-top: 3px solid #8b7cf6;
+    background: linear-gradient(180deg, rgba(139, 124, 246, .18) 0%, #1b1641 58%);
+  }
+  .overview-dashboard [data-testid="kpi-ppi"] .overview-card-title h3 {
+    color: #dcd4ff;
+  }
+
+  .overview-dashboard [data-testid="kpi-at-captado"],
+  .overview-dashboard [data-testid="kpi-outras-captado"] {
+    border-color: rgba(56, 189, 248, .48);
+    border-top: 3px solid #38bdf8;
+    background: linear-gradient(180deg, rgba(56, 189, 248, .17) 0%, #1b1641 58%);
+  }
+  .overview-dashboard [data-testid="kpi-at-captado"] .overview-card-title h3,
+  .overview-dashboard [data-testid="kpi-outras-captado"] .overview-card-title h3 {
+    color: #bae6fd;
+  }
+
+  .overview-dashboard [data-testid="kpi-at"],
+  .overview-dashboard [data-testid="kpi-outras"] {
+    border-color: rgba(46, 191, 125, .38);
+    border-top: 3px solid #2ebf7d;
+    background: linear-gradient(180deg, rgba(46, 191, 125, .12) 0%, #1b1641 55%);
+  }
+  .overview-dashboard [data-testid="kpi-at"] .overview-card-title h3,
+  .overview-dashboard [data-testid="kpi-outras"] .overview-card-title h3 {
+    color: #a7f3d0;
+  }
+
+  .overview-dashboard [data-testid="kpi-total"] {
+    border-color: rgba(167, 139, 250, .42);
+    border-top: 3px solid #a78bfa;
+    background: linear-gradient(180deg, rgba(167, 139, 250, .12) 0%, #1b1641 58%);
+  }
+  .overview-dashboard [data-testid="kpi-total"] .overview-card-title h3 {
+    color: #e9d5ff;
+  }
+
+  /* Tabelas da Visão Consolidada do PPI: identificação visual clara por categoria. */
+  .overview-dashboard .overview-table-card:has(.overview-fund-ppi) {
+    border-color: rgba(139, 124, 246, .48);
+    border-left: 4px solid #8b7cf6;
+  }
+  .overview-dashboard .overview-fund-ppi caption,
+  .overview-dashboard .overview-annual-ppi-table caption {
+    background: rgba(139, 124, 246, .22);
+    color: #ebe6ff;
+    border-bottom: 1px solid rgba(139, 124, 246, .45);
+  }
+
+  .overview-dashboard .overview-table-card:has([data-testid="fontes-captado"]) {
+    border-color: rgba(56, 189, 248, .48);
+    border-left: 4px solid #38bdf8;
+  }
+  .overview-dashboard [data-testid="fontes-captado"] caption {
+    background: rgba(56, 189, 248, .20);
+    color: #d6f3ff;
+    border-bottom: 1px solid rgba(56, 189, 248, .45);
+  }
+
+  .overview-dashboard .overview-table-card:has([data-testid="fontes-realizado"]) {
+    border-color: rgba(46, 191, 125, .42);
+    border-left: 4px solid #2ebf7d;
+  }
+  .overview-dashboard [data-testid="fontes-realizado"] caption {
+    background: rgba(46, 191, 125, .18);
+    color: #d1fae5;
+    border-bottom: 1px solid rgba(46, 191, 125, .42);
+  }
+
+  /* Destaques nos dashboards dos pilares (PPI, Captação AT e Execução Outras Fontes). */
+  .pillar-overview[data-base="fin"] .pillar-financial-summary [data-testid="pilar-kpi-1"],
+  .pillar-overview[data-base="fin"] .pillar-financial-summary [data-testid="pilar-kpi-2"] {
+    border-color: rgba(139, 124, 246, .45);
+    border-top: 3px solid #8b7cf6;
+    background: linear-gradient(180deg, rgba(139, 124, 246, .16) 0%, #1b1641 58%);
+  }
+  .pillar-overview[data-base="fin"] .pillar-financial-summary [data-testid="pilar-kpi-1"] .overview-card-title h3,
+  .pillar-overview[data-base="fin"] .pillar-financial-summary [data-testid="pilar-kpi-2"] .overview-card-title h3 {
+    color: #dcd4ff;
+  }
+  .pillar-overview [data-testid="resumo-financeiro-AT"] .overview-card {
+    border-color: rgba(56, 189, 248, .45);
+    border-top: 3px solid #38bdf8;
+    background: linear-gradient(180deg, rgba(56, 189, 248, .15) 0%, #1b1641 58%);
+  }
+  .pillar-overview [data-testid="resumo-financeiro-AT"] .overview-card-title h3 {
+    color: #bae6fd;
+  }
+  .pillar-overview [data-testid="resumo-financeiro-OUTRASFONTES"] .overview-card {
+    border-color: rgba(46, 191, 125, .40);
+    border-top: 3px solid #2ebf7d;
+    background: linear-gradient(180deg, rgba(46, 191, 125, .12) 0%, #1b1641 58%);
+  }
+  .pillar-overview [data-testid="resumo-financeiro-OUTRASFONTES"] .overview-card-title h3 {
+    color: #a7f3d0;
+  }
+  .overview-dashboard .pillar-source-AT,
+  .overview-dashboard .overview-accordion.pillar-source-AT {
+    border-left-color: #38bdf8;
+  }
+  .overview-dashboard .pillar-source-OUTRASFONTES,
+  .overview-dashboard .overview-accordion.pillar-source-OUTRASFONTES {
+    border-left-color: #2ebf7d;
+  }
+  .overview-dashboard .pillar-source-text-AT,
+  .overview-dashboard .pillar-source-AT > summary .overview-accordion-heading strong {
+    color: #7dd3fc;
+  }
+  .overview-dashboard .pillar-source-text-OUTRASFONTES,
+  .overview-dashboard .pillar-source-OUTRASFONTES > summary .overview-accordion-heading strong {
+    color: #6ee7b7;
+  }
+  .overview-dashboard .pillar-source-heading-row.pillar-source-AT th {
+    background: rgba(56, 189, 248, .18);
+    color: #bae6fd;
+  }
+  .overview-dashboard .pillar-source-heading-row.pillar-source-OUTRASFONTES th {
+    background: rgba(46, 191, 125, .16);
+    color: #a7f3d0;
+  }
+  .pillar-overview .pillar-project-table caption,
+  .pillar-overview .pillar-financial-table caption,
+  .pillar-overview [data-testid^="tbl_"] caption {
+    background: rgba(139, 124, 246, .20);
+    color: #ebe6ff;
+    border-bottom: 1px solid rgba(139, 124, 246, .42);
+  }
+  .pillar-overview .pillar-capture-table caption,
+  .pillar-overview [data-testid="carteira-fontes"] .overview-table caption {
+    background: rgba(56, 189, 248, .18);
+    color: #d6f3ff;
+    border-bottom: 1px solid rgba(56, 189, 248, .42);
+  }
+}
+
+@media screen {
+  /* Garante que topbar, sidebar e rodapé permaneçam sempre claros nos dashboards,
+     mesmo quando o navegador ou sistema operacional ativa html.dark. */
+  html.dark body:has(.overview-dashboard),
+  body:has(.overview-dashboard) {
+    background: #ffffff;
+  }
+
+  html.dark body:has(.overview-dashboard) .sidebar,
+  body:has(.overview-dashboard) .sidebar,
+  html.dark body:has(.overview-dashboard) #app-header,
+  body:has(.overview-dashboard) #app-header,
+  html.dark body:has(.overview-dashboard) [data-testid="app-footer"],
+  body:has(.overview-dashboard) [data-testid="app-footer"] {
+    --color-surface: #f7f8fb;
+    --color-surface-2: #ffffff;
+    --color-border: #dedfe8;
+    --color-text: #1b1641;
+    --color-text-muted: #5b5f7a;
+    background: #ffffff;
+    color: #1b1641;
+    border-color: #dedfe8;
+    color-scheme: light;
+  }
+
+  html.dark body:has(.overview-dashboard) [data-testid="app-footer"],
+  body:has(.overview-dashboard) [data-testid="app-footer"] {
+    border-top: 3px solid #04047e;
+  }
+
+  html.dark body:has(.overview-dashboard) .sidebar .nav-clara:not(.nav-ativo):hover,
+  body:has(.overview-dashboard) .sidebar .nav-clara:not(.nav-ativo):hover {
+    background: rgba(222, 223, 232, .45);
+  }
+
+  html.dark body:has(.overview-dashboard) #app-header .overview-action-button:hover,
+  body:has(.overview-dashboard) #app-header .overview-action-button:hover {
+    background: #f3f3f8;
+  }
+}

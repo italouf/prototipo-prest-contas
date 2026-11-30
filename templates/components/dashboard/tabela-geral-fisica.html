@@ -2,6 +2,7 @@
 <c-vars tabela="" base="fisico" valores_em_reais="" />
 <div class="overview-table-scroll" data-testid="pilares-table">
   <table class="overview-table overview-physical-table">
+    {% if base == 'financeiro' %}<caption>Visão Consolidada do PPI <small>em R$ milhões</small></caption>{% endif %}
     <thead><tr><th scope="col">Pilar e indicador</th><th scope="col">% executado</th><th scope="col">{% if base == 'financeiro' %}Projetado (R$ mi){% else %}Projetado (metas / %){% endif %}</th><th scope="col">{% if base == 'financeiro' %}Executado (R$ mi){% else %}Executado (metas / %){% endif %}</th><th scope="col">Saldo a executar</th><th scope="col">Farol</th></tr></thead>
     <tbody>{% for grupo in tabela.grupos %}
       <tr class="overview-pillar-heading {% if pilar_overview %}pillar-source-heading-row pillar-source-{{ grupo.codigo }}{% endif %}"><th colspan="6" scope="rowgroup">{{ grupo.titulo }}</th></tr>

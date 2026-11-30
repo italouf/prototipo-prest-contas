@@ -9,7 +9,10 @@
   {% elif painel and not pilar_overview %}
   <p class="mt-1 text-text-muted">Na Visão Geral, o farol compara os valores realizados à meta pactuada. Para PPI, a referência é o recurso PPI total.</p>
   <p class="mt-2 text-text-muted">AT e outras fontes possuem dois acompanhamentos: captação e execução. Ambos usam a meta da respectiva fonte.</p>
-  <p class="numerico mt-2 rounded-md border border-border px-3 py-2 text-center font-semibold">% Captado = (Captado ÷ Meta) × 100 · % Executado = (Realizado ÷ Meta) × 100</p>
+  <div class="numerico mt-2 space-y-1 rounded-md border border-border px-3 py-2 text-center font-semibold">
+    <p>% Captado = (Captado ÷ Meta) × 100</p>
+    <p>% Executado = (Realizado ÷ Meta) × 100</p>
+  </div>
   <p class="mt-2 text-text-muted">As diferenças são meta menos captado ou realizado. Valores negativos indicam superação da meta. O consolidado das fontes soma somente AT e outras fontes.</p>
   <p class="mt-2 text-text-muted">O card Realizado consolidado compara a soma dos realizados com recurso PPI total + metas AT e outras fontes. Na tabela anual, o percentual usa apenas os realizados de 2024, 2025 e 2026 YTD, dividido pelo recurso PPI total; projeções não entram no percentual.</p>
   {% else %}
@@ -41,6 +44,7 @@
   <div class="mt-1 space-y-2 text-text-muted">
     {% if painel or pilar_overview %}<p>Os filtros de mês inicial e final definem o intervalo da análise. Ciclo completo considera jan/2024 a jun/2027. Quando não existem dados na granularidade escolhida, os valores ficam sem preenchimento; o consolidado do ciclo não é distribuído entre meses.</p>{% else %}<p>Ao selecionar um ano, o farol considera a meta e a execução daquele exercício. Todos os anos considera o acumulado do ciclo.</p>{% endif %}
     <p>Na base financeira os valores estão em R$ milhões. Na base física os valores correspondem à quantidade de metas físicas pactuadas e realizadas.</p>
+    <p>As diferenças são meta menos captado ou realizado.<br>Valores negativos indicam superação da meta.<br>O consolidado das fontes soma somente AT e outras fontes.</p>
     <p>As cores mantêm a convenção de semáforo pactuada, verde, amarelo e laranja, e o rótulo traduz cada faixa na decisão que ela exige. Um pilar com percentual alto e valor absoluto baixo indica meta pouco ambiciosa, e não desempenho superior. A leitura do farol deve sempre ser acompanhada da coluna de saldo a executar.</p>
   </div>
 </section>

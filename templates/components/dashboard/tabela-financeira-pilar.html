@@ -1,8 +1,9 @@
 {% load core_extras %}
 {# Tabelas dos snapshots financeiros PDI, Formação FCRH e ACS. #}
-<c-vars tabela="" />
+<c-vars tabela="" titulo="" />
 <div class="mt-3 overflow-x-auto" data-testid="{{ tabela.nome }}">
-  <table class="w-full border-collapse text-sm">
+  <table class="overview-table w-full border-collapse text-sm">
+    <caption>{{ titulo|default:"Valores financeiros" }} <small>em R$</small></caption>
     <thead>
       <tr class="border-b border-border text-left text-xs uppercase tracking-wide text-text-muted">
         {% for cabecalho in tabela.cabecalhos %}

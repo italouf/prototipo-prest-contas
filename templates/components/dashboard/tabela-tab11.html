@@ -5,8 +5,9 @@
 {% endif %}
 <div class="overview-table-scroll" data-testid="tabela-anual-ppi" role="region" aria-label="Visão consolidada do programa - plano de execução" tabindex="0">
   <table class="overview-table overview-annual-table overview-annual-ppi-table">
+    <caption>Visão consolidada do programa - plano de execução <small>em R$ milhões</small></caption>
     <thead>
-      <tr class="overview-year-groups"><th colspan="2"></th><th colspan="2" scope="colgroup">Ano 1 · 2024</th><th colspan="2" scope="colgroup">Ano 2 · 2025</th><th colspan="2" scope="colgroup">Ano 3 · 2026</th><th colspan="3" scope="colgroup">Projetado</th><th colspan="4" scope="colgroup">Consolidado</th></tr>
+      <tr class="overview-year-groups"><th colspan="2"></th><th colspan="2" scope="colgroup">Ano 1 · 2024</th><th colspan="2" scope="colgroup">Ano 2 · 2025</th><th colspan="2" scope="colgroup">Ano 3 · 2026</th><th colspan="3" scope="colgroup">Ano 4 · Projetado (2027)</th><th colspan="4" scope="colgroup">Consolidado</th></tr>
       <tr><th scope="col">Ação</th><th scope="col">Recurso PPI total</th><th scope="col">Meta ano 1 - 2024</th><th scope="col">Realizado ano 1 - 2024</th><th scope="col">Meta ano 2 - 2025</th><th scope="col">Realizado ano 2 - 2025</th><th scope="col">Meta ano 3 - 2026</th><th scope="col">Realizado ano 3 (YTD) - 2026</th><th scope="col">Projetado 2026</th><th scope="col">Projetado 2027</th><th scope="col">Total projetado</th><th scope="col">Realizado + projetado</th><th scope="col">Diferença ($)</th><th scope="col">% executado</th><th scope="col">Farol</th></tr>
     </thead>
     <tbody>{% for linha in tabela.linhas %}

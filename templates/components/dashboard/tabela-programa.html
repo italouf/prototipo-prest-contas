@@ -4,7 +4,7 @@
   <div class="overview-table-card">
     <div class="overview-table-scroll overview-program-tables" role="region" aria-label="Recursos PPI" tabindex="0">
       <table class="overview-table overview-financial-table overview-fund-ppi" aria-label="Recursos PPI">
-        <caption>Recursos PPI</caption>
+        <caption>Recursos PPI <small>em R$ milhões</small></caption>
         {% include 'dashboard/_programa_colunas.html' %}
         {% include 'dashboard/_programa_cabecalho.html' with recurso='Recurso PPI total' %}
         <tbody>{% for linha in tabela.grupos.0.linhas %}{% include 'dashboard/_programa_linha.html' %}{% endfor %}</tbody>
