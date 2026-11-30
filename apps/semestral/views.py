@@ -423,7 +423,7 @@ def painel_semestral(request):
             competencia__configuracao_pilar__in=configs_visiveis,
         )
         .select_related("competencia__configuracao_pilar")
-        .order_by("-enviado_em", "-id")[:25]
+        .order_by("-enviado_em", "-id")[:5]
     )
 
     periodos_portal = list(
