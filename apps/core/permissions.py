@@ -82,6 +82,16 @@ def pode_ver_auditoria(usuario):
     return eh_gestor(usuario) or eh_auditor(usuario)
 
 
+def pode_editar_mensal_embrapii(usuario):
+    """Edição, input e sincronização do Acompanhamento Mensal EMBRAPII são exclusivos de Master/Admin."""
+    return eh_gestor(usuario)
+
+
+def pode_exportar_mensal_xlsx(usuario):
+    """Exportação .xlsx do Acompanhamento Mensal EMBRAPII restrita a Master, Admin e Auditor."""
+    return eh_gestor(usuario) or eh_auditor(usuario)
+
+
 def pode_editar_painel(usuario):
     """Planejamento e ajustes diretos são exclusivos de Master/Admin."""
     return eh_gestor(usuario)

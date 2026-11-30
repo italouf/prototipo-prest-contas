@@ -13,6 +13,7 @@ playwright-report/
 *.xlsx
 !mockup/exemplos_arquivos/PREST_SEMESTRAL/*.xlsx
 !templates_embrapii/v3_1/*.xlsx
+!templates_embrapii/mensal/*.xlsx
 ~$*.xlsx
 *.xls
 *.ods

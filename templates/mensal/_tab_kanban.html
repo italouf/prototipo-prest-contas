@@ -1,0 +1,309 @@
+{% if not acomp_mensal %}
+<div class="feature-panel">
+  <div class="feature-pad" style="text-align:center; padding:36px 20px;">
+    <h2 style="margin:0 0 8px 0;">Kanban Estratégico de {{ competencia_mm_aaaa }} ainda não configurado</h2>
+    <p class="feature-muted" style="max-width:540px; margin:0 auto 18px auto;">
+      Crie o acompanhamento mensal de {{ competencia_mm_aaaa }} para gerenciar as ações do Kanban Estratégico (herdando automaticamente o mês anterior).
+    </p>
+    {% if pode_editar_mensal %}
+    <form method="post" action="{% url 'mensal:abrir_competencia' %}">
+      {% csrf_token %}
+      <input type="hidden" name="competencia" value="{{ competencia_atual|date:'Y-m-d' }}">
+      <input type="hidden" name="aba" value="kanban">
+      <input type="hidden" name="herdar" value="1">
+      <button type="submit" class="feature-button primary">Criar acompanhamento de {{ competencia_mm_aaaa }}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% else %}
+
+{# Matriz resumo espelhando exatamente os COUNTIFS (H3:J8) da aba Kanban Estratégico #}
+<div class="feature-panel" style="margin-bottom:16px;">
+  <div class="feature-panel-title">
+    <h2>Resumo por Eixo / Frente (Contadores oficiais EMBRAPII)</h2>
+    <div class="flex flex-wrap gap-2">
+      {% if pode_editar_mensal %}
+      <form method="post" action="{% url 'mensal:kanban_sincronizar' acomp_mensal.pk %}" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit" class="feature-button" data-testid="btn-sincronizar-kanban">
+          ↻ Sincronizar sugestões (CRM / AT / Semestral)
+        </button>
+      </form>
+      {% endif %}
+      {% if pode_exportar_xlsx %}
+      <a href="{% url 'mensal:exportar_xlsx' acomp_mensal.pk %}" class="feature-button primary" hx-boost="false">
+        Baixar .xlsx
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="feature-table-wrap">
+    <table class="feature-table" data-testid="tabela-contadores-kanban">
+      <thead>
+        <tr>
+          <th>Eixo / Frente</th>
+          <th class="numeric">Backlog</th>
+          <th class="numeric">Em execução</th>
+          <th class="numeric">Concluído</th>
+          <th class="numeric">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in kanban_contadores %}
+        <tr>
+          <td><strong>{{ row.eixo }}</strong></td>
+          <td class="numeric">{{ row.backlog }}</td>
+          <td class="numeric">{{ row.em_execucao }}</td>
+          <td class="numeric">{{ row.concluido }}</td>
+          <td class="numeric"><strong>{{ row.total }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# Formulário de nova ação (exclusivo Master/Admin) #}
+{% if pode_editar_mensal %}
+<details class="feature-panel" style="margin-bottom:16px;" data-testid="form-novo-kanban-wrap">
+  <summary class="feature-panel-title" style="cursor:pointer; list-style:none;">
+    <h2>+ Adicionar nova ação ao Kanban Estratégico</h2>
+    <span class="feature-badge blue">Master / Admin</span>
+  </summary>
+  <div class="feature-pad">
+    <form method="post" action="{% url 'mensal:kanban_criar' acomp_mensal.pk %}">
+      {% csrf_token %}
+      <div class="feature-filters" style="margin:0 0 10px 0;">
+        <div>
+          <label for="id_novo_eixo">Eixo / Frente</label>
+          <select id="id_novo_eixo" name="eixo" required>
+            {% for val, lbl in eixos_choices %}
+            <option value="{{ val }}">{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="id_novo_status">Status</label>
+          <select id="id_novo_status" name="status" required>
+            {% for val, lbl in status_choices %}
+            <option value="{{ val }}">{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="id_novo_prio">Prioridade</label>
+          <select id="id_novo_prio" name="prioridade">
+            {% for val, lbl in prioridades_choices %}
+            <option value="{{ val }}" {% if val == 'Média' %}selected{% endif %}>{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div style="flex:1; min-width:260px;">
+          <label for="id_novo_desc">Descrição da Atividade</label>
+          <input id="id_novo_desc" type="text" name="descricao" required placeholder="Descreva a ação estratégica..." style="width:100%;">
+        </div>
+      </div>
+      <div class="feature-filters" style="margin:0;">
+        <div style="flex:1; min-width:260px;">
+          <label for="id_novo_obs">Observações adicionais (opcional)</label>
+          <input id="id_novo_obs" type="text" name="observacoes" placeholder="Observações exportadas na coluna I da Tabela24..." style="width:100%;">
+        </div>
+        <div>
+          <button type="submit" class="feature-button primary" data-testid="btn-salvar-novo-kanban">Adicionar ação</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</details>
+{% endif %}
+
+{# Filtros + alternância Cards / Tabela #}
+<form method="get" action="{% url 'core:mensal' %}" class="feature-filters" style="margin-bottom:14px;">
+  <input type="hidden" name="periodo" value="{{ competencia_atual|date:'Y-m-d' }}">
+  <input type="hidden" name="aba" value="kanban">
+  <input type="hidden" name="modo" value="{{ kanban_modo }}">
+  <div>
+    <label for="f_eixo">Eixo / Frente</label>
+    <select id="f_eixo" name="eixo">
+      <option value="">Todos os eixos</option>
+      {% for val, lbl in eixos_choices %}
+      <option value="{{ val }}" {% if filtro_eixo == val %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="f_prio">Prioridade</label>
+    <select id="f_prio" name="prioridade">
+      <option value="">Todas</option>
+      {% for val, lbl in prioridades_choices %}
+      <option value="{{ val }}" {% if filtro_prioridade == val %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="flex:1; min-width:180px;">
+    <label for="f_q">Buscar atividade</label>
+    <input id="f_q" type="text" name="q" value="{{ filtro_q }}" placeholder="Texto ou empresa..." style="width:100%;">
+  </div>
+  <div style="display:flex; gap:6px;">
+    <button type="submit" class="feature-button primary">Filtrar</button>
+    {% if filtro_eixo or filtro_prioridade or filtro_q %}
+    <a href="{% url 'core:mensal' %}?periodo={{ competencia_atual|date:'Y-m-d' }}&aba=kanban&modo={{ kanban_modo }}" class="feature-button">Limpar</a>
+    {% endif %}
+    {% if kanban_modo == 'tabela' %}
+    <a href="{% url 'core:mensal' %}?periodo={{ competencia_atual|date:'Y-m-d' }}&aba=kanban&modo=cards&eixo={{ filtro_eixo|urlencode }}&prioridade={{ filtro_prioridade|urlencode }}&q={{ filtro_q|urlencode }}" class="feature-button">Ver em colunas</a>
+    {% else %}
+    <a href="{% url 'core:mensal' %}?periodo={{ competencia_atual|date:'Y-m-d' }}&aba=kanban&modo=tabela&eixo={{ filtro_eixo|urlencode }}&prioridade={{ filtro_prioridade|urlencode }}&q={{ filtro_q|urlencode }}" class="feature-button">Ver em tabela</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if kanban_modo == 'tabela' %}
+<div class="feature-panel">
+  <div class="feature-table-wrap">
+    <table class="feature-table">
+      <thead>
+        <tr>
+          <th>Eixo / Frente</th>
+          <th>Descrição da Atividade</th>
+          <th>Status</th>
+          <th>Prioridade</th>
+          <th>Origem</th>
+          <th>Observações</th>
+          {% if pode_editar_mensal %}<th>Ações</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in kanban_itens %}
+        <tr>
+          <td><span class="feature-badge">{{ item.eixo }}</span></td>
+          <td>{{ item.descricao }}</td>
+          <td>
+            <span class="feature-badge {% if item.status == 'Concluído' %}green{% elif item.status == 'Em execução' %}blue{% else %}neutral{% endif %}">
+              {{ item.status }}
+            </span>
+          </td>
+          <td>{{ item.prioridade|default:"—" }}</td>
+          <td><span class="feature-muted" style="font-size:0.78rem;">{{ item.get_origem_tipo_display }}</span></td>
+          <td>{{ item.observacoes|default:"—" }}</td>
+          {% if pode_editar_mensal %}
+          <td>
+            <form method="post" action="{% url 'mensal:kanban_excluir' acomp_mensal.pk item.pk %}" style="display:inline;" onsubmit="return confirm('Remover esta ação do Kanban?');">
+              {% csrf_token %}
+              <button type="submit" class="mensal-btn-xs danger">Excluir</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="feature-empty">Nenhuma ação encontrada com os filtros atuais.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="kanban-grid" data-testid="kanban-board">
+  {% for col in kanban_colunas %}
+  <section class="kanban-col">
+    <header class="kanban-col-head">
+      <span>{{ col.label }}</span>
+      <span class="feature-badge {% if col.status == 'Concluído' %}green{% elif col.status == 'Em execução' %}blue{% else %}neutral{% endif %}">
+        {{ col.itens|length }}
+      </span>
+    </header>
+    <div class="kanban-col-body">
+      {% for item in col.itens %}
+      <article class="kanban-card" data-testid="kanban-card-{{ item.pk }}">
+        <div class="kanban-card-meta">
+          <span class="feature-badge">{{ item.eixo }}</span>
+          {% if item.prioridade %}
+          <span class="feature-badge {% if item.prioridade == 'Alta' %}orange{% elif item.prioridade == 'Média' %}blue{% else %}neutral{% endif %}">
+            {{ item.prioridade }}
+          </span>
+          {% endif %}
+        </div>
+        <div class="kanban-card-title">{{ item.descricao }}</div>
+        {% if item.observacoes %}
+        <div class="mensal-subnote">{{ item.observacoes }}</div>
+        {% endif %}
+        {% if pode_editar_mensal %}
+        <div class="kanban-card-actions">
+          {% if item.status != 'Backlog' %}
+          <form method="post" action="{% url 'mensal:kanban_mover_status' acomp_mensal.pk item.pk %}" style="display:inline;">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="Backlog">
+            <input type="hidden" name="filtro_eixo" value="{{ filtro_eixo }}">
+            <input type="hidden" name="filtro_prioridade" value="{{ filtro_prioridade }}">
+            <button type="submit" class="mensal-btn-xs">← Backlog</button>
+          </form>
+          {% endif %}
+          {% if item.status != 'Em execução' %}
+          <form method="post" action="{% url 'mensal:kanban_mover_status' acomp_mensal.pk item.pk %}" style="display:inline;">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="Em execução">
+            <input type="hidden" name="filtro_eixo" value="{{ filtro_eixo }}">
+            <input type="hidden" name="filtro_prioridade" value="{{ filtro_prioridade }}">
+            <button type="submit" class="mensal-btn-xs">→ Em execução</button>
+          </form>
+          {% endif %}
+          {% if item.status != 'Concluído' %}
+          <form method="post" action="{% url 'mensal:kanban_mover_status' acomp_mensal.pk item.pk %}" style="display:inline;">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="Concluído">
+            <input type="hidden" name="filtro_eixo" value="{{ filtro_eixo }}">
+            <input type="hidden" name="filtro_prioridade" value="{{ filtro_prioridade }}">
+            <button type="submit" class="mensal-btn-xs">✓ Concluído</button>
+          </form>
+          {% endif %}
+          <details style="width:100%; margin-top:4px;">
+            <summary class="mensal-btn-xs" style="display:inline-block; list-style:none;">Editar / Excluir</summary>
+            <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--fp-border,#e2e8f0);">
+              <form method="post" action="{% url 'mensal:kanban_editar' acomp_mensal.pk item.pk %}" style="display:flex; flex-direction:column; gap:6px;">
+                {% csrf_token %}
+                <input type="hidden" name="filtro_eixo" value="{{ filtro_eixo }}">
+                <input type="hidden" name="filtro_prioridade" value="{{ filtro_prioridade }}">
+                <select name="eixo" style="font-size:0.8rem; padding:4px 6px;">
+                  {% for val, lbl in eixos_choices %}
+                  <option value="{{ val }}" {% if val == item.eixo %}selected{% endif %}>{{ lbl }}</option>
+                  {% endfor %}
+                </select>
+                <input type="text" name="descricao" value="{{ item.descricao }}" required style="font-size:0.8rem; padding:4px 6px;">
+                <div style="display:flex; gap:6px;">
+                  <select name="status" style="flex:1; font-size:0.8rem; padding:4px 6px;">
+                    {% for val, lbl in status_choices %}
+                    <option value="{{ val }}" {% if val == item.status %}selected{% endif %}>{{ lbl }}</option>
+                    {% endfor %}
+                  </select>
+                  <select name="prioridade" style="flex:1; font-size:0.8rem; padding:4px 6px;">
+                    <option value="">Sem prioridade</option>
+                    {% for val, lbl in prioridades_choices %}
+                    <option value="{{ val }}" {% if val == item.prioridade %}selected{% endif %}>{{ lbl }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <input type="text" name="observacoes" value="{{ item.observacoes }}" placeholder="Observações..." style="font-size:0.8rem; padding:4px 6px;">
+                <div style="display:flex; justify-content:space-between; gap:6px;">
+                  <button type="submit" class="mensal-btn-xs" style="font-weight:600;">Salvar</button>
+                  <button type="submit"
+                          formaction="{% url 'mensal:kanban_excluir' acomp_mensal.pk item.pk %}"
+                          class="mensal-btn-xs danger"
+                          onclick="return confirm('Remover esta ação do Kanban?');">
+                    Excluir
+                  </button>
+                </div>
+              </form>
+            </div>
+          </details>
+        </div>
+        {% endif %}
+      </article>
+      {% empty %}
+      <p class="feature-muted" style="text-align:center; padding:18px 8px; margin:0;">Nenhum item em {{ col.label }}.</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}

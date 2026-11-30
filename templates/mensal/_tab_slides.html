@@ -1,0 +1,62 @@
+<div class="presentation-page" style="padding:0;">
+  <div class="presentation-heading" style="margin-bottom:14px;">
+    <div>
+      <p class="presentation-eyebrow">APRESENTAÇÃO EXECUTIVA (SLIDES)</p>
+      <h2 style="margin:0; font-size:1.35rem;">Apresentação mensal — {{ competencia_mm_aaaa }}</h2>
+    </div>
+    {% if pode_editar_apresentacao %}
+    <div class="presentation-heading-actions">
+      {% if apresentacao %}
+      <a class="presentation-button" href="{% url 'core:mensal_editar' %}?periodo={{ apresentacao.competencia|date:'Y-m-d' }}">Editar apresentação</a>
+      {% endif %}
+      <a class="presentation-button primary" href="{% url 'core:mensal_editar' %}">Criar uma nova apresentação</a>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if apresentacao %}
+    <div class="presentation-source" style="margin-bottom:14px;">
+      <span class="presentation-source-dot" aria-hidden="true"></span>
+      <div>
+        <span>Referência dos dados <strong>{{ apresentacao.acompanhamento.periodo_referencia }}</strong></span>
+        <small>Consolidado do acompanhamento · valores atuais</small>
+      </div>
+    </div>
+    <div class="presentation-stage" data-presentation-stage>
+      <div class="presentation-stage-bar">
+        <span><span class="presentation-live-dot" aria-hidden="true"></span> QuIIN <span class="presentation-stage-divider">/</span> {{ apresentacao.competencia|date:'m/Y' }}</span>
+        <div>
+          <a class="presentation-button" href="{% url 'core:mensal' %}?periodo={{ apresentacao.competencia|date:'Y-m-d' }}&amp;print-pdf=1" target="_blank" rel="noopener" hx-boost="false">Salvar em PDF <span aria-hidden="true">↗</span></a>
+          <button class="presentation-button" type="button" data-presentation-fullscreen disabled>Tela cheia <span aria-hidden="true">⛶</span></button>
+        </div>
+      </div>
+      {% include 'reports/_presentation_deck.html' %}
+      <div class="presentation-navigation">
+        <span class="presentation-keyboard-hint">Use as setas do teclado ou os botões para navegar.</span>
+        <div>
+          <button type="button" class="presentation-button" data-presentation-prev disabled aria-label="Slide anterior">←</button>
+          <span data-presentation-counter aria-live="polite" aria-atomic="true">1 / {{ quantidade_slides }}</span>
+          <button type="button" class="presentation-button" data-presentation-next disabled aria-label="Próximo slide">→</button>
+        </div>
+      </div>
+    </div>
+    <p class="presentation-footnote">
+      O mês organiza esta apresentação. Os números correspondem ao acompanhamento <strong>{{ apresentacao.acompanhamento.periodo_referencia }}</strong>.
+    </p>
+  {% else %}
+    <div class="presentation-empty" role="status">
+      <span class="presentation-empty-symbol" aria-hidden="true">▤</span>
+      <h2>{% if competencia_apresentacao %}Apresentação de {{ competencia_apresentacao|date:'m/Y' }} ainda não configurada{% else %}Seu acompanhamento mensal começa aqui{% endif %}</h2>
+      <p>
+        {% if pode_editar_apresentacao %}
+        Escolha o mês e vincule um acompanhamento importado para montar a apresentação em slides. Depois, acrescente os destaques e próximos passos.
+        {% else %}
+        Um usuário Admin ou Master precisa configurar a apresentação em slides deste mês.
+        {% endif %}
+      </p>
+      {% if pode_editar_apresentacao %}
+      <a class="presentation-button primary" href="{% url 'core:mensal_editar' %}{% if competencia_apresentacao %}?periodo={{ competencia_apresentacao|date:'Y-m-d' }}{% endif %}">Configurar apresentação</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

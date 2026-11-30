@@ -232,8 +232,8 @@ def pilar_drawer(request, pk):
 
 @login_required
 def mensal(request):
-    from apps.reports.presentation_views import apresentacao_mensal
-    return apresentacao_mensal(request)
+    from apps.mensal.views import painel_mensal
+    return painel_mensal(request)
 
 
 @login_required

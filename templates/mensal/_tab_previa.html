@@ -1,0 +1,246 @@
+{% load mensal_extras %}
+
+{% if not acomp_mensal %}
+<div class="feature-panel">
+  <div class="feature-pad" style="text-align:center; padding:36px 20px;">
+    <h2 style="margin:0 0 8px 0;">Acompanhamento EMBRAPII de {{ competencia_mm_aaaa }} ainda não configurado</h2>
+    <p class="feature-muted" style="max-width:580px; margin:0 auto 18px auto;">
+      {% if pode_editar_mensal %}
+      Crie esta competência mensal para preencher automaticamente os indicadores a partir do Dashboard e da Prestação Semestral,
+      herdando o Kanban Estratégico e os saldos manuais do mês anterior.
+      {% else %}
+      Um usuário <strong>Master</strong> ou <strong>Admin</strong> precisa criar o acompanhamento mensal de {{ competencia_mm_aaaa }}.
+      {% endif %}
+    </p>
+    {% if pode_editar_mensal %}
+    <form method="post" action="{% url 'mensal:abrir_competencia' %}">
+      {% csrf_token %}
+      <input type="hidden" name="competencia" value="{{ competencia_atual|date:'Y-m-d' }}">
+      <input type="hidden" name="aba" value="previa">
+      <input type="hidden" name="herdar" value="1">
+      <button type="submit" class="feature-button primary" data-testid="btn-criar-acompanhamento-mes">
+        Criar acompanhamento de {{ competencia_mm_aaaa }} (herdando mês anterior)
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% else %}
+
+{# KPIs de Coerência e Cabeçalho #}
+<div class="feature-kpis four" style="margin-bottom:16px;">
+  <div class="feature-kpi">
+    <div class="feature-label">Conciliados automaticamente</div>
+    <div class="feature-value">{{ previa.resumo_coerencia.conciliados_auto }} <small>/ {{ previa.resumo_coerencia.total_indicadores }} linhas</small></div>
+  </div>
+  <div class="feature-kpi">
+    <div class="feature-label">Ajustes manuais (Overrides)</div>
+    <div class="feature-value">{{ previa.resumo_coerencia.overrides }}</div>
+  </div>
+  <div class="feature-kpi">
+    <div class="feature-label">Semestral aprovado no ano</div>
+    <div class="feature-value">{{ previa.resumo_coerencia.competencias_semestrais_aprovadas }} <small>comp.</small></div>
+  </div>
+  <div class="feature-kpi">
+    <div class="feature-label">Ações no Kanban Estratégico</div>
+    <div class="feature-value">{{ kanban_total }} <small>itens</small></div>
+  </div>
+</div>
+
+{# Bloco superior: Card de Exportação Oficial + Configuração do Cabeçalho da Reunião #}
+<div class="feature-two" style="margin-bottom:18px;">
+  <div class="feature-panel" data-testid="card-exportacao-mensal">
+    <div class="feature-panel-title">
+      <h2>Exportação Oficial EMBRAPII Mensal (.xlsx Lossless)</h2>
+      <span class="feature-badge purple">Fórmulas + Tabela24 + Metas</span>
+    </div>
+    <div class="feature-pad">
+      <p class="feature-muted" style="margin-bottom:12px;">
+        O arquivo é clonado do template oficial de Reunião de Acompanhamento Mensal EMBRAPII com preservação integral das fórmulas nativas
+        (<code>H22</code>, <code>H23</code>, <code>I14:I42</code>, <code>J/K/M</code> e <code>COUNTIFS</code>), aba oculta <code>base de metas</code>,
+        comentários encadeados, imagens e tabela estruturada <code>Tabela24</code>.
+      </p>
+      <div class="feature-contract">
+        <div>
+          <strong>{{ acomp_mensal.titulo_reuniao }}</strong>
+          <div class="feature-muted">
+            Dados: <strong>{{ acomp_mensal.rotulo_coluna_h }}</strong> ·
+            Base Dashboard: {{ previa.resumo_coerencia.acompanhamento_ref }} ·
+            Kanban: {{ kanban_total }} ações
+          </div>
+        </div>
+        {% if pode_exportar_xlsx %}
+        <a href="{% url 'mensal:exportar_xlsx' acomp_mensal.pk %}" class="feature-button primary" data-testid="btn-baixar-xlsx-mensal" hx-boost="false">
+          Baixar .xlsx
+        </a>
+        {% else %}
+        <span class="feature-badge" data-testid="badge-export-restrito">Restrito a Master/Admin e Auditor</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="feature-panel">
+    <div class="feature-panel-title">
+      <h2>Parâmetros da Reunião Mensal</h2>
+      <span class="feature-badge blue">{{ acomp_mensal.centro_competencia }} · {{ acomp_mensal.ano }}</span>
+    </div>
+    <div class="feature-pad">
+      {% if pode_editar_mensal %}
+      <form method="post" action="{% url 'mensal:atualizar_config' acomp_mensal.pk %}">
+        {% csrf_token %}
+        <div class="feature-filters" style="margin:0 0 10px 0;">
+          <div>
+            <label for="id_mes_reuniao">Mês da reunião (D6)</label>
+            <select id="id_mes_reuniao" name="mes_reuniao">
+              {% for num, nome in meses_choices %}
+              <option value="{{ num }}" {% if num == acomp_mensal.mes_reuniao %}selected{% endif %}>{{ num|stringformat:"02d" }} — {{ nome }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="id_centro_comp">Centro (B3)</label>
+            <input id="id_centro_comp" type="text" name="centro_competencia" value="{{ acomp_mensal.centro_competencia }}" style="width:120px;">
+          </div>
+          <div>
+            <button type="submit" class="feature-button">Salvar cabeçalho</button>
+          </div>
+        </div>
+        <p class="feature-muted" style="margin:0;">
+          Mês dos dados (<strong>D9</strong>): <strong>{{ acomp_mensal.mes_dados|stringformat:"02d" }} — {{ acomp_mensal.mes_dados_nome }}/{{ acomp_mensal.ano }}</strong>.
+          Valores na coluna <code>H</code> seguem o formato acumulado no ano (YTD), conciliados com o Dashboard e a Semestral.
+        </p>
+      </form>
+      {% else %}
+      <p class="feature-muted" style="margin:0 0 6px 0;">
+        <strong>Reunião mensal (D6):</strong> {{ acomp_mensal.mes_reuniao|stringformat:"02d" }} — {{ acomp_mensal.mes_reuniao_nome }}/{{ acomp_mensal.ano }}
+      </p>
+      <p class="feature-muted" style="margin:0;">
+        <strong>Mês dos dados (D9):</strong> {{ acomp_mensal.mes_dados|stringformat:"02d" }} — {{ acomp_mensal.mes_dados_nome }}/{{ acomp_mensal.ano }} ·
+        Centro: <strong>{{ acomp_mensal.centro_competencia }}</strong>.
+      </p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{# Tabela principal — Aba 'Prévia mensal' (22 indicadores) #}
+<div class="feature-panel">
+  <div class="feature-panel-title">
+    <h2>Prévia Mensal — {{ acomp_mensal.rotulo_coluna_h }}</h2>
+    <div class="flex flex-wrap gap-2" style="align-items:center;">
+      {% if previa.resumo_coerencia.alertas %}
+      <span class="feature-badge orange">{{ previa.resumo_coerencia.alertas }} nota(s) de conciliação</span>
+      {% else %}
+      <span class="feature-badge green">Coerência validada</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if pode_editar_mensal %}
+  <form method="post" action="{% url 'mensal:salvar_previa' acomp_mensal.pk %}" id="form-previa-mensal">
+    {% csrf_token %}
+  {% endif %}
+
+  <div class="feature-table-wrap">
+    <table class="feature-table" data-testid="tabela-previa-mensal">
+      <thead>
+        <tr>
+          <th style="width:96px;">#</th>
+          <th>Indicador / Origem</th>
+          <th class="numeric">2024</th>
+          <th class="numeric">2025</th>
+          <th class="numeric">{{ acomp_mensal.rotulo_coluna_h }}</th>
+          <th class="numeric">Total executado</th>
+          <th class="numeric">Previsto parcial</th>
+          <th class="numeric">% Parcial</th>
+          <th class="numeric">Meta total</th>
+          <th class="numeric">% Total</th>
+          <th>Observações (Col. N)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for linha in previa.linhas %}
+        {% with spec=linha.spec %}
+        <tr class="{% if spec.is_formula_h %}mensal-row-formula{% elif spec.subitem %}mensal-row-sub{% endif %}" data-indicador="{{ spec.codigo }}">
+          <td>
+            <strong>{{ spec.numero_label|default:"↳" }}</strong>
+            <span class="mensal-subnote">L{{ spec.row }}</span>
+          </td>
+          <td>
+            <div>{{ spec.descricao }}</div>
+            <div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+              <span class="feature-badge {{ linha.origem_variant }}">{{ linha.origem_badge }}</span>
+              {% if linha.is_override and pode_editar_mensal %}
+              <button type="submit"
+                      formaction="{% url 'mensal:restaurar_indicador' acomp_mensal.pk spec.codigo %}"
+                      class="mensal-btn-xs"
+                      title="Voltar para o valor automático conciliado ({{ linha.valor_auto|fmt_indicador:spec.tipo }})">
+                ↺ Restaurar auto ({{ linha.valor_auto|fmt_indicador:spec.tipo }})
+              </button>
+              {% endif %}
+            </div>
+            {% if linha.referencia_cruzada %}
+            <span class="mensal-subnote">{{ linha.referencia_cruzada }}</span>
+            {% endif %}
+            {% if linha.alerta_conciliacao %}
+            <span class="mensal-alert-note">⚠ {{ linha.alerta_conciliacao }}</span>
+            {% endif %}
+          </td>
+          <td class="numeric">{{ spec.base_2024|fmt_indicador:spec.tipo }}</td>
+          <td class="numeric">{{ spec.base_2025|fmt_indicador:spec.tipo }}</td>
+          <td class="numeric">
+            {% if spec.is_formula_h %}
+              <strong>{{ linha.valor_h|fmt_indicador:spec.tipo }}</strong>
+              <span class="mensal-subnote">={{ spec.fonte_ref }}</span>
+            {% elif pode_editar_mensal %}
+              <input type="text"
+                     name="val_{{ spec.codigo }}"
+                     value="{{ linha.valor_h|fmt_input:spec.tipo }}"
+                     class="mensal-input-num {% if linha.is_override %}is-override{% endif %}"
+                     aria-label="{{ spec.descricao }} ({{ acomp_mensal.ano }})"
+                     data-testid="input-{{ spec.codigo }}">
+              {% if spec.fonte_primaria == 'DASHBOARD_FIN' or spec.fonte_primaria == 'DASHBOARD_KPI' %}
+              <span class="mensal-subnote">Auto: {{ linha.valor_auto|fmt_indicador:spec.tipo }}</span>
+              {% endif %}
+            {% else %}
+              <strong>{{ linha.valor_h|fmt_indicador:spec.tipo }}</strong>
+            {% endif %}
+          </td>
+          <td class="numeric"><strong>{{ linha.total_i|fmt_indicador:spec.tipo }}</strong></td>
+          <td class="numeric">{{ linha.previsto_parcial_j|fmt_indicador:spec.tipo }}</td>
+          <td class="numeric">{{ linha.pct_parcial_k|fmt_pct_ratio }}</td>
+          <td class="numeric">{{ spec.meta_total|fmt_indicador:spec.tipo }}</td>
+          <td class="numeric">{{ linha.pct_total_m|fmt_pct_ratio }}</td>
+          <td>
+            {% if pode_editar_mensal %}
+            <input type="text"
+                   name="obs_{{ spec.codigo }}"
+                   value="{{ linha.observacao }}"
+                   placeholder="Observação opcional..."
+                   class="mensal-input-obs"
+                   data-testid="obs-{{ spec.codigo }}">
+            {% else %}
+            {{ linha.observacao|default:"—" }}
+            {% endif %}
+          </td>
+        </tr>
+        {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pode_editar_mensal %}
+    <div class="feature-pad" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-top:1px solid var(--fp-border,#e2e8f0);">
+      <span class="feature-muted">
+        Edições em indicadores conciliados com Dashboard/Semestral ficam sinalizadas como <strong>Ajuste manual (Override)</strong> e podem ser restauradas a qualquer momento. Todas as gravações são auditadas.
+      </span>
+      <button type="submit" class="feature-button primary" data-testid="btn-salvar-previa">
+        Salvar alterações da Prévia Mensal
+      </button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
