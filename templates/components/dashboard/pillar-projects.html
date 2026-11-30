@@ -3,7 +3,7 @@
 <div class="overview-table-scroll pillar-project-scroll" tabindex="0" role="region" aria-label="Projetos {{ painel.nome_curto }}, tabela com rolagem">
   <table class="overview-table pillar-project-table pillar-project-table-revised" data-testid="{{ painel.tabela_projetos_financeiros.nome }}">
     <caption>Projetos · {{ painel.nome_curto }} <small>em R$</small></caption>
-    <colgroup><col style="width:85px"><col style="width:220px"><col style="width:210px"><col style="width:140px"><col style="width:140px"><col style="width:120px"><col style="width:130px"><col style="width:145px"><col style="width:145px"><col style="width:95px"><col style="width:145px"><col style="width:150px"><col style="width:150px"><col style="width:160px"><col style="width:150px"></colgroup>
+    <colgroup><col style="width:105px"><col style="width:220px"><col style="width:210px"><col style="width:140px"><col style="width:140px"><col style="width:120px"><col style="width:130px"><col style="width:145px"><col style="width:145px"><col style="width:95px"><col style="width:145px"><col style="width:150px"><col style="width:150px"><col style="width:160px"><col style="width:150px"></colgroup>
     <thead><tr>
       <th scope="col">Cód. EMBRAPII</th><th scope="col">Projeto</th><th scope="col">Status</th>
       <th scope="col">Assinatura da síntese</th><th scope="col">Final previsto na síntese</th><th scope="col">Data do kick-off</th><th scope="col">Final previsto real</th>
@@ -15,7 +15,6 @@
     <tbody><tr class="pillar-project-group"><th scope="rowgroup" colspan="15">
       <span>{{ grupo.titulo }} · {{ grupo.quantidade }} projeto{{ grupo.quantidade|pluralize }}</span>
       {% if not standalone %}<button type="button" class="pillar-project-group-toggle" data-project-group-toggle="projetos-{{ painel.codigo }}-{{ grupo.codigo }}" aria-controls="projetos-{{ painel.codigo }}-{{ grupo.codigo }}" aria-expanded="true" aria-label="Ocultar projetos: {{ grupo.titulo }}"><span data-project-group-label>Ocultar</span></button>{% endif %}
-      <small>orçado R$ {{ grupo.orcado|moeda_ptbr|cut:'R$ ' }} · realizado R$ {{ grupo.realizado|moeda_ptbr|cut:'R$ ' }}</small>
     </th></tr></tbody>
     <tbody id="projetos-{{ painel.codigo }}-{{ grupo.codigo }}" data-project-rows data-project-group-name="{{ grupo.titulo }}">
       {% for linha in grupo.linhas %}{% include 'dashboard/_pilar_projeto_linha.html' %}{% endfor %}

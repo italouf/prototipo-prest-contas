@@ -3,7 +3,7 @@
 {% block feature_content %}
 <p class="feature-crumb">Operação / Lançamentos / {{ periodo.competencia|date:'m/Y' }}</p><h1>{{ indicador.nome }}</h1><p class="feature-description">{{ indicador.pilar.nome }} · {{ indicador.get_base_display }} · {{ acompanhamento }}</p>
 {% if gestor and periodo.status == 'FECHADO' %}
-<div class="feature-notice" data-testid="barra-reabrir-periodo-proposta" style="border-color:#d97706; background:#fffbeb; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+<div class="feature-notice feature-notice--warning feature-notice-bar" data-testid="barra-reabrir-periodo-proposta">
   <div style="font-size:13px;">
     <strong>Período {{ periodo.competencia|date:'m/Y' }} fechado:</strong>
     reabra o período com justificativa para liberar a edição deste indicador.
@@ -11,7 +11,7 @@
   <form method="post" action="{% url 'periods:acao' periodo.pk 'reabrir' %}" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0;">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-    <input type="text" name="justificativa" required placeholder="Justificativa da reabertura..." aria-label="Justificativa da reabertura" style="padding:6px 10px; border:1px solid var(--fp-border,#dce1ed); border-radius:6px; font-size:12px; min-width:230px; background:#fff;">
+    <input type="text" name="justificativa" required placeholder="Justificativa da reabertura..." aria-label="Justificativa da reabertura" style="min-width:230px; font-size:12px;">
     <button type="submit" class="feature-button primary" data-testid="btn-reabrir-periodo-proposta-{{ periodo.pk }}">Reabrir período {{ periodo.competencia|date:'m/Y' }}</button>
   </form>
 </div>

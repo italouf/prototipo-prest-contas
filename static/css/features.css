@@ -4,3 +4,402 @@
 .feature-fields input[type="checkbox"]{width:auto;margin-right:6px}.feature-page select{max-width:100%}.feature-contract a{white-space:nowrap;color:#2867a0;font-size:12px}.feature-benefit-row>div:first-child small{display:block;font-size:10px;margin-top:3px}
 @media(max-width:1100px){.feature-kpis.five{grid-template-columns:repeat(3,1fr)}.feature-talent-grid{grid-template-columns:repeat(2,1fr)}.feature-detail-hero{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.feature-kpis,.feature-kpis.five{grid-template-columns:1fr 1fr}.feature-two,.feature-talent-grid,.feature-fields{grid-template-columns:1fr}.feature-heading{align-items:flex-start;flex-wrap:wrap}.feature-benefit-row{grid-template-columns:1fr 1fr}.feature-benefit-row>div:first-child{grid-column:1/-1}.feature-fields .wide{grid-column:auto}}
+
+/* ==========================================================================
+   Polimento UI/UX com transparências (vidro fosco) para Prestação Semestral
+   e páginas operacionais (modo claro e modo noturno).
+   ========================================================================== */
+.feature-panel,
+.feature-kpi,
+.feature-notice {
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.feature-button {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .12s ease, box-shadow .16s ease;
+}
+.feature-button:hover {
+  filter: none;
+  background: rgba(15, 59, 148, .05);
+  border-color: rgba(15, 59, 148, .28);
+}
+.feature-button.primary:hover {
+  background: #1311a0;
+  border-color: #1311a0;
+  color: #ffffff;
+}
+
+.feature-notice {
+  border: 1px solid rgba(67, 43, 155, .20);
+  border-left: 3px solid #432b9b;
+  background: rgba(67, 43, 155, .07);
+  color: #3e326e;
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+}
+.feature-notice--warning {
+  border-color: rgba(217, 119, 6, .30);
+  border-left-color: #d97706;
+  background: rgba(245, 158, 11, .10);
+  color: #7c4209;
+}
+.feature-notice--info {
+  border-color: rgba(37, 99, 235, .26);
+  border-left-color: #2563eb;
+  background: rgba(59, 130, 246, .09);
+  color: #1e3a8a;
+}
+.feature-notice--success {
+  border-color: rgba(21, 128, 61, .28);
+  border-left-color: #15803d;
+  background: rgba(34, 197, 94, .10);
+  color: #14532d;
+}
+.feature-notice--neutral {
+  border-color: rgba(100, 116, 139, .26);
+  border-left-color: #64748b;
+  background: rgba(148, 163, 184, .10);
+  color: #334155;
+}
+.feature-notice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.feature-notice-bar > div {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.feature-notice-bar form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.feature-link-warning {
+  color: #b45309;
+  font-weight: 600;
+}
+.feature-button.danger-ghost {
+  color: #b45309;
+  border-color: rgba(217, 119, 6, .32);
+  background: rgba(245, 158, 11, .08);
+}
+.feature-button.danger-ghost:hover {
+  background: rgba(245, 158, 11, .16);
+  border-color: rgba(217, 119, 6, .52);
+}
+
+/* Grid de Períodos e Apresentações Mensais no Semestre */
+.semestral-periods-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.semestral-period-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(123, 123, 156, .24);
+  background: rgba(255, 255, 255, .72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.semestral-period-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(27, 22, 65, .08);
+}
+.semestral-period-card--open {
+  border-color: rgba(46, 191, 125, .36);
+  border-top: 2px solid #2ebf7d;
+  background: linear-gradient(180deg, rgba(46, 191, 125, .08) 0%, rgba(255, 255, 255, .78) 100%);
+}
+.semestral-period-card--closed {
+  border-color: rgba(139, 124, 246, .28);
+  border-top: 2px solid #8b7cf6;
+  background: linear-gradient(180deg, rgba(139, 124, 246, .06) 0%, rgba(255, 255, 255, .78) 100%);
+}
+.semestral-period-card--planned {
+  border-color: rgba(56, 189, 248, .34);
+  border-top: 2px solid #38bdf8;
+  background: linear-gradient(180deg, rgba(56, 189, 248, .08) 0%, rgba(255, 255, 255, .78) 100%);
+}
+.semestral-period-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.semestral-period-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fp-ink);
+  text-decoration: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(123, 123, 156, .22);
+  background: rgba(15, 59, 148, .04);
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.semestral-period-card__link:hover {
+  background: rgba(15, 59, 148, .10);
+  border-color: rgba(15, 59, 148, .35);
+}
+.semestral-period-card__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #8b7cf6;
+}
+.semestral-period-card--open .semestral-period-card__dot { background: #2ebf7d; box-shadow: 0 0 0 3px rgba(46, 191, 125, .20); }
+.semestral-period-card--planned .semestral-period-card__dot { background: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, .20); }
+.semestral-period-card__reopen {
+  padding-top: 8px;
+  border-top: 1px dashed rgba(123, 123, 156, .26);
+}
+.semestral-period-card__reopen summary {
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  color: #b45309;
+  user-select: none;
+}
+.semestral-period-card__reopen form {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.semestral-period-card__reopen input[type="text"] {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 11px;
+  border-radius: 7px;
+}
+
+/* Harmonização do tema escuro com a paleta cósmica (#0f0d22 / #1b1641) + transparências */
+.dark .feature-page {
+  --fp-ink: #eef0f7;
+  --fp-muted: #a7abc4;
+  --fp-border: rgba(139, 124, 246, .22);
+  --fp-blue: #5b4cf0;
+}
+.dark .feature-panel {
+  background: rgba(27, 22, 65, .64);
+  border-color: rgba(139, 124, 246, .22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .24);
+}
+.dark .feature-panel-title {
+  background: rgba(255, 255, 255, .025);
+  border-bottom-color: rgba(255, 255, 255, .08);
+}
+.dark .feature-kpi {
+  background: linear-gradient(180deg, rgba(139, 124, 246, .10) 0%, rgba(27, 22, 65, .68) 100%);
+  border-color: rgba(139, 124, 246, .24);
+  backdrop-filter: blur(10px);
+}
+.dark .feature-kpi:hover {
+  border-color: rgba(139, 124, 246, .45);
+}
+.dark .feature-talent-card,
+.dark .feature-kanban-card,
+.dark .feature-detail-hero,
+.dark .feature-construction {
+  background: rgba(27, 22, 65, .66);
+  border-color: rgba(139, 124, 246, .22);
+  backdrop-filter: blur(10px);
+}
+.dark .feature-kanban-column {
+  background: rgba(27, 22, 65, .44);
+  border-color: rgba(255, 255, 255, .10);
+}
+.dark .feature-button:not(.primary) {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(255, 255, 255, .14);
+  color: #eef0f7;
+}
+.dark .feature-button:not(.primary):hover {
+  background: rgba(255, 255, 255, .13);
+  border-color: rgba(139, 124, 246, .48);
+}
+.dark .feature-button.primary {
+  background: #5b4cf0;
+  border-color: #6d5ff5;
+  color: #ffffff;
+}
+.dark .feature-button.primary:hover {
+  background: #6d5ff5;
+  border-color: #8b7cf6;
+  box-shadow: 0 4px 16px rgba(91, 76, 240, .35);
+}
+.dark .feature-button.danger-ghost {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, .34);
+  background: rgba(245, 158, 11, .10);
+}
+.dark .feature-button.danger-ghost:hover {
+  background: rgba(245, 158, 11, .20);
+  border-color: rgba(251, 191, 36, .58);
+}
+.dark .feature-page input,
+.dark .feature-page select,
+.dark .feature-page textarea {
+  background: rgba(15, 13, 34, .72);
+  border-color: rgba(255, 255, 255, .14);
+  color: #eef0f7;
+}
+.dark .feature-page input:focus,
+.dark .feature-page select:focus,
+.dark .feature-page textarea:focus {
+  outline: 2px solid rgba(139, 124, 246, .65);
+  border-color: #8b7cf6;
+}
+.dark .feature-table th {
+  border-bottom-color: rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .02);
+}
+.dark .feature-table td {
+  border-bottom-color: rgba(255, 255, 255, .07);
+}
+.dark .feature-table tbody tr:hover {
+  background: rgba(139, 124, 246, .10);
+}
+.dark .feature-contract {
+  border-bottom-color: rgba(255, 255, 255, .08);
+}
+.dark .feature-contract a,
+.dark .feature-page a.code {
+  color: #93c5fd !important;
+}
+.dark .feature-notice {
+  background: rgba(139, 124, 246, .12);
+  border-color: rgba(139, 124, 246, .32);
+  border-left-color: #8b7cf6;
+  color: #e2e0ff;
+}
+.dark .feature-notice--warning {
+  background: rgba(245, 158, 11, .12);
+  border-color: rgba(251, 191, 36, .32);
+  border-left-color: #f59e0b;
+  color: #fde68a;
+}
+.dark .feature-notice--info {
+  background: rgba(56, 189, 248, .12);
+  border-color: rgba(56, 189, 248, .32);
+  border-left-color: #38bdf8;
+  color: #bae6fd;
+}
+.dark .feature-notice--success {
+  background: rgba(46, 191, 125, .12);
+  border-color: rgba(46, 191, 125, .32);
+  border-left-color: #2ebf7d;
+  color: #a7f3d0;
+}
+.dark .feature-notice--neutral {
+  background: rgba(255, 255, 255, .05);
+  border-color: rgba(255, 255, 255, .14);
+  border-left-color: #8b7cf6;
+  color: #e2e8f0;
+}
+.dark .feature-badge {
+  background: rgba(255, 255, 255, .10);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, .12);
+}
+.dark .feature-badge.green,
+.dark .feature-badge.APROVADO,
+.dark .feature-badge.Concluída {
+  background: rgba(46, 191, 125, .18);
+  color: #6ee7b7;
+  border-color: rgba(46, 191, 125, .35);
+}
+.dark .feature-badge.blue,
+.dark .feature-badge.ENVIADO,
+.dark .feature-badge.Encaminhada {
+  background: rgba(56, 189, 248, .18);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, .35);
+}
+.dark .feature-badge.orange,
+.dark .feature-badge.DEVOLVIDO {
+  background: rgba(245, 158, 11, .18);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, .35);
+}
+.dark .feature-badge.purple,
+.dark .feature-badge.Recebida {
+  background: rgba(139, 124, 246, .22);
+  color: #d8b4fe;
+  border-color: rgba(139, 124, 246, .40);
+}
+.dark .feature-overdue,
+.dark .feature-link-warning {
+  color: #fbbf24;
+}
+.dark .feature-tabs {
+  border-bottom-color: rgba(255, 255, 255, .10);
+}
+.dark .feature-tabs .active {
+  color: #c4b5fd;
+  border-bottom-color: #8b7cf6;
+}
+.dark .semestral-period-card {
+  background: rgba(255, 255, 255, .04);
+  border-color: rgba(255, 255, 255, .12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.dark .semestral-period-card:hover {
+  background: rgba(255, 255, 255, .07);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .32);
+}
+.dark .semestral-period-card--open {
+  background: linear-gradient(180deg, rgba(46, 191, 125, .14) 0%, rgba(255, 255, 255, .04) 100%);
+  border-color: rgba(46, 191, 125, .34);
+  border-top-color: #2ebf7d;
+}
+.dark .semestral-period-card--closed {
+  background: linear-gradient(180deg, rgba(139, 124, 246, .12) 0%, rgba(255, 255, 255, .035) 100%);
+  border-color: rgba(139, 124, 246, .28);
+  border-top-color: #8b7cf6;
+}
+.dark .semestral-period-card--planned {
+  background: linear-gradient(180deg, rgba(56, 189, 248, .12) 0%, rgba(255, 255, 255, .035) 100%);
+  border-color: rgba(56, 189, 248, .30);
+  border-top-color: #38bdf8;
+}
+.dark .semestral-period-card__link {
+  color: #f4f5ff;
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(255, 255, 255, .12);
+}
+.dark .semestral-period-card__link:hover {
+  background: rgba(139, 124, 246, .20);
+  border-color: rgba(139, 124, 246, .45);
+}
+.dark .semestral-period-card__reopen {
+  border-top-color: rgba(255, 255, 255, .12);
+}
+.dark .semestral-period-card__reopen summary {
+  color: #fbbf24;
+}
+.dark .feature-form .errorlist,
+.dark .feature-error {
+  color: #fde68a;
+  background: rgba(245, 158, 11, .16);
+  border: 1px solid rgba(251, 191, 36, .34);
+}

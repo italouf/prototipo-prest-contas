@@ -17,6 +17,17 @@ NOMES = {
     "INFRA": "Infraestrutura",
     "AT": "AT e Outras Fontes",
 }
+PREFIXOS_CODIGO_PROVISORIO = {
+    "PDI": "PDI",
+    "FORMACAO": "FCRH",
+    "STARTUPS": "ACS",
+    "INFRA": "INFRA",
+}
+
+
+def _codigo_provisorio_necessario(valor):
+    texto = ("" if valor is None else str(valor)).strip()
+    return not texto or texto == "—" or texto.isdigit()
 
 
 def dinheiro(valor, compacto=False):
@@ -53,6 +64,7 @@ def progresso(valor, status=None):
 
 def _projetos(pp):
     registros = pp.get("registros_projetos", [])
+    prefixo = PREFIXOS_CODIGO_PROVISORIO.get(pp["codigo"], pp["codigo"])
     if pp["codigo"] == "INFRA":
         grupos = {}
         for registro in registros:
@@ -65,7 +77,12 @@ def _projetos(pp):
                          **progresso(pct))
             grupo["linhas"].append(linha)
         presentes = []
+        indice_provisorio = 0
         for grupo in grupos.values():
+            for linha in grupo["linhas"]:
+                if _codigo_provisorio_necessario(linha.get("codigo_projeto_embrapii")):
+                    indice_provisorio += 1
+                    linha["codigo_projeto_embrapii"] = f"{prefixo}-{indice_provisorio}"
             grupo["quantidade"] = len(grupo["linhas"])
             for campo in ("orcado", "realizado", "projetado_2026", "projetado_2027",
                           "realizado_mais_projetado"):
@@ -73,6 +90,16 @@ def _projetos(pp):
                            if linha.get(campo) is not None]
                 grupo[campo] = sum(valores, ZERO) if valores else None
             presentes.append(grupo)
+        tabela_infra = pp.get("tabela_projetos_financeiros")
+        if tabela_infra and tabela_infra.get("linhas"):
+            seq_tabela = 0
+            for linha_tbl in tabela_infra["linhas"]:
+                if linha_tbl.get("total") or linha_tbl.get("nao_detalhado"):
+                    continue
+                celulas = linha_tbl.get("celulas") or []
+                if celulas and _codigo_provisorio_necessario(celulas[0].get("valor")):
+                    seq_tabela += 1
+                    celulas[0]["valor"] = f"{prefixo}-{seq_tabela}"
         total = {}
         for campo in ("orcado", "realizado", "projetado_2026", "projetado_2027",
                       "realizado_mais_projetado", "diferenca"):
@@ -95,7 +122,12 @@ def _projetos(pp):
         linha.update(status_grupo=codigo, pct_rotulo=taxa_texto(pct, 1), **progresso(pct))
         grupos[codigo]["linhas"].append(linha)
     presentes = []
+    indice_provisorio = 0
     for grupo in grupos.values():
+        for linha in grupo["linhas"]:
+            if _codigo_provisorio_necessario(linha.get("codigo_projeto_embrapii")):
+                indice_provisorio += 1
+                linha["codigo_projeto_embrapii"] = f"{prefixo}-{indice_provisorio}"
         grupo["quantidade"] = len(grupo["linhas"])
         for campo in ("orcado", "realizado", "projetado_2026", "projetado_2027", "realizado_mais_projetado"):
             valores = [linha[campo] for linha in grupo["linhas"] if linha[campo] is not None]
@@ -116,7 +148,7 @@ def _projetos(pp):
 def grafico_carteira(
         grupos, *,
         titulo="Carteira de projetos por etapa",
-        subtitulo="Compare os valores orçados com o realizado e as projeções."):
+        subtitulo=""):
     campos = (("realizado", "Realizado"), ("projetado_2026", "Projetado 2026"), ("projetado_2027", "Projetado 2027"))
     teto = max((
         max(g.get("orcado") or ZERO, g.get("combinado") or ZERO,
@@ -331,8 +363,7 @@ def apresentar_pilar(contexto, periodo):
             pp["grafico_financeiro"] = grafico_carteira(
                 pp["grupos_projetos"],
                 titulo="Carteira de projetos por categoria",
-                subtitulo=("Compare os valores orçados com o realizado e as "
-                           "projeções por categoria."))
+                subtitulo="")
         else:
             pp["grafico_financeiro"] = grafico_carteira(pp["grupos_projetos"])
     pp["cards_overview"] = cards

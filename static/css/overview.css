@@ -805,8 +805,18 @@ body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-title 
 
   /* Componentes internos adaptados ao fundo escuro (sem depender de html.dark). */
   .overview-dashboard .overview-table .overview-pillar-heading th {
-    background: #231e4d;
-    color: #d6d2ff;
+    background: rgba(139, 124, 246, .22);
+    color: #ebe6ff;
+    padding: 11px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .8px;
+    border-top: 14px solid #0f0d22;
+    border-bottom: 1px solid rgba(139, 124, 246, .45);
+    box-shadow: inset 4px 0 0 #8b7cf6;
+  }
+  .overview-dashboard .overview-table tbody > tr.overview-pillar-heading:first-child th {
+    border-top: 1px solid rgba(139, 124, 246, .45);
   }
   .overview-dashboard .overview-notice {
     background: #1b3148;
@@ -1008,10 +1018,14 @@ body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-title 
   .overview-dashboard .pillar-source-heading-row.pillar-source-AT th {
     background: rgba(56, 189, 248, .18);
     color: #bae6fd;
+    border-bottom-color: rgba(56, 189, 248, .42);
+    box-shadow: inset 4px 0 0 #38bdf8;
   }
   .overview-dashboard .pillar-source-heading-row.pillar-source-OUTRASFONTES th {
     background: rgba(46, 191, 125, .16);
     color: #a7f3d0;
+    border-bottom-color: rgba(46, 191, 125, .42);
+    box-shadow: inset 4px 0 0 #2ebf7d;
   }
   .pillar-overview .pillar-project-table caption,
   .pillar-overview .pillar-financial-table caption,
@@ -1028,20 +1042,46 @@ body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-title 
   }
 }
 
+/* Padronização de alinhamento de cabeçalhos numéricos, grupos anuais e legenda dos gráficos. */
+.overview-source-table thead th:nth-child(2),
+.overview-financial-table thead th:nth-child(2),
+.pillar-financial-table thead th:nth-child(2),
+.pillar-capture-table thead th:nth-child(2) {
+  text-align: right;
+}
+
+.overview-table thead tr.overview-year-groups th,
+.overview-annual-table thead tr.overview-year-groups th {
+  text-align: center;
+}
+
+.overview-physical-annual-table thead tr:first-child th:not(:first-child) {
+  text-align: center;
+}
+
+.overview-physical-annual-table thead tr:last-child th,
+.overview-physical-annual-table td:last-child {
+  text-align: right;
+}
+
+.pillar-chart-legend {
+  justify-content: flex-end;
+}
+
 @media screen {
-  /* Garante que topbar, sidebar e rodapé permaneçam sempre claros nos dashboards,
-     mesmo quando o navegador ou sistema operacional ativa html.dark. */
+  /* Garante que topbar e sidebar permaneçam sempre claras em TODO o portal
+     (Dashboards, Prestação de Contas, Operação, Gestão da AT), mesmo com html.dark ativo. */
   html.dark body:has(.overview-dashboard),
   body:has(.overview-dashboard) {
     background: #ffffff;
   }
 
-  html.dark body:has(.overview-dashboard) .sidebar,
-  body:has(.overview-dashboard) .sidebar,
-  html.dark body:has(.overview-dashboard) #app-header,
-  body:has(.overview-dashboard) #app-header,
-  html.dark body:has(.overview-dashboard) [data-testid="app-footer"],
-  body:has(.overview-dashboard) [data-testid="app-footer"] {
+  html.dark .app-shell > .sidebar,
+  body .app-shell > .sidebar,
+  html.dark .sidebar,
+  body .sidebar,
+  html.dark #app-header,
+  body #app-header {
     --color-surface: #f7f8fb;
     --color-surface-2: #ffffff;
     --color-border: #dedfe8;
@@ -1053,18 +1093,266 @@ body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-title 
     color-scheme: light;
   }
 
-  html.dark body:has(.overview-dashboard) [data-testid="app-footer"],
-  body:has(.overview-dashboard) [data-testid="app-footer"] {
-    border-top: 3px solid #04047e;
+  html.dark .sidebar .sidebar-admin,
+  body .sidebar .sidebar-admin {
+    border-color: #dedfe8;
   }
 
-  html.dark body:has(.overview-dashboard) .sidebar .nav-clara:not(.nav-ativo):hover,
-  body:has(.overview-dashboard) .sidebar .nav-clara:not(.nav-ativo):hover {
+  html.dark .sidebar .nav-clara:not(.nav-ativo),
+  body .sidebar .nav-clara:not(.nav-ativo) {
+    color: #1b1641;
+  }
+
+  html.dark .sidebar [data-nav-grupo],
+  body .sidebar [data-nav-grupo] {
+    color: #5b5f7a;
+  }
+
+  html.dark .sidebar .nav-clara:not(.nav-ativo):hover,
+  body .sidebar .nav-clara:not(.nav-ativo):hover {
     background: rgba(222, 223, 232, .45);
   }
 
-  html.dark body:has(.overview-dashboard) #app-header .overview-action-button:hover,
-  body:has(.overview-dashboard) #app-header .overview-action-button:hover {
+  html.dark #app-header button:not(.overview-action-primary),
+  body #app-header button:not(.overview-action-primary) {
+    background: #ffffff;
+    color: #1b1641;
+    border-color: #dedfe8;
+  }
+
+  html.dark #app-header button:not(.overview-action-primary):hover,
+  body #app-header button:not(.overview-action-primary):hover,
+  html.dark #app-header .overview-action-button:hover,
+  body #app-header .overview-action-button:hover {
     background: #f3f3f8;
+  }
+
+  /* Rodapé institucional no mesmo tom escuro da área interna do dashboard. */
+  html.dark body:has(.overview-dashboard) [data-testid="app-footer"],
+  body:has(.overview-dashboard) [data-testid="app-footer"],
+  .overview-institutional-footer {
+    --color-surface: #0f0d22;
+    --color-surface-2: #151133;
+    --color-border: #2e2a52;
+    --color-text: #eef0f7;
+    --color-text-muted: #a7abc4;
+    display: block;
+    background: linear-gradient(180deg, #161236 0%, #0f0d22 100%);
+    color: #eef0f7;
+    border-top: 2px solid #3b249c;
+    padding: 32px 32px 22px;
+    text-align: left;
+    color-scheme: dark;
+  }
+
+  body:has(.overview-dashboard) [data-testid="app-footer"] > .overview-footer-inner,
+  .overview-institutional-footer > .overview-footer-inner {
+    display: block;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
+  .overview-footer-grid {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(300px, 1.5fr);
+    gap: 24px 48px;
+    align-items: start;
+  }
+
+  body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-brand p,
+  body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-info p,
+  .overview-institutional-footer .overview-footer-brand p,
+  .overview-institutional-footer .overview-footer-info p {
+    margin: 4px 0;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #b8bbd4;
+  }
+
+  .overview-footer-brand strong,
+  .overview-footer-info strong {
+    color: #eef0f7;
+    font-weight: 600;
+  }
+
+  body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-brand p.overview-footer-heading,
+  .overview-institutional-footer .overview-footer-brand p.overview-footer-heading {
+    margin: 0 0 10px;
+    padding-left: 10px;
+    border-left: 3px solid #38bdf8;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+
+  body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-brand p.overview-footer-sub,
+  .overview-institutional-footer .overview-footer-brand p.overview-footer-sub {
+    margin-top: 8px;
+    font-size: 10px;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: #7dd3fc;
+  }
+
+  body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-info p.overview-footer-eyebrow,
+  .overview-institutional-footer .overview-footer-info p.overview-footer-eyebrow {
+    margin: 0 0 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #7dd3fc;
+  }
+
+  body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-info p.overview-footer-title,
+  .overview-institutional-footer .overview-footer-info p.overview-footer-title {
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .overview-footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-top: 24px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, .10);
+  }
+
+  body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-bottom p,
+  .overview-institutional-footer .overview-footer-bottom p {
+    margin: 0;
+    font-size: 10px;
+    color: #8f93b2;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .overview-footer-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  body:has(.overview-dashboard) [data-testid="app-footer"],
+  .overview-institutional-footer {
+    padding: 24px 16px 18px;
+  }
+}
+
+/* ==========================================================================
+   Alinhamento consistente entre cabeçalhos e valores nas tabelas de projetos
+   e ajuste tipográfico dos gráficos de rosca (.overview-ring).
+   ========================================================================== */
+.pillar-project-table thead th:first-child,
+.pillar-project-table td:first-child {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pillar-project-table thead th:nth-child(3),
+.pillar-project-table td:nth-child(3) {
+  text-align: left;
+}
+
+.pillar-project-table-revised thead th:nth-child(11),
+.pillar-project-table-revised td:nth-child(11) {
+  text-align: left;
+}
+
+.pillar-project-table-revised thead th:last-child,
+.pillar-project-table-revised td:last-child {
+  text-align: right;
+}
+
+.pillar-project-table-revised {
+  min-width: 2305px;
+  width: 2305px;
+}
+
+/* Tabelas financeiras de Infraestrutura: cabeçalhos alinhados exatamente aos valores. */
+[data-testid="tbl_ProjetosINFRA"] .overview-table thead th:nth-child(1),
+[data-testid="tbl_ProjetosINFRA"] .overview-table th[scope="row"],
+[data-testid="tbl_ProjetosINFRA"] .overview-table thead th:nth-child(2),
+[data-testid="tbl_ProjetosINFRA"] .overview-table td:nth-child(2),
+[data-testid="tbl_ProjetosINFRA"] .overview-table thead th:nth-child(3),
+[data-testid="tbl_ProjetosINFRA"] .overview-table td:nth-child(3),
+[data-testid="tbl_ProjetosINFRA"] .overview-table thead th:nth-child(4),
+[data-testid="tbl_ProjetosINFRA"] .overview-table td:nth-child(4),
+[data-testid="tbl_ProjetosINFRA"] .overview-table thead th:nth-child(14),
+[data-testid="tbl_ProjetosINFRA"] .overview-table td:nth-child(14),
+[data-testid="tbl_ProjetosINFRA"] .overview-table thead th:nth-child(15),
+[data-testid="tbl_ProjetosINFRA"] .overview-table td:nth-child(15) {
+  text-align: left;
+}
+
+[data-testid="tbl_VisaoINFRA"] .overview-table thead th:not(:first-child),
+[data-testid="tbl_VisaoINFRA"] .overview-table td {
+  text-align: right;
+}
+
+/* Gráficos de rosca (.overview-ring): garante que o percentual caiba dentro do anel em todos os painéis e resoluções. */
+.overview-ring {
+  width: 118px;
+  height: 118px;
+}
+
+.overview-ring circle {
+  stroke-width: 9.5px;
+}
+
+.overview-ring > div {
+  padding: 0 14px;
+  text-align: center;
+}
+
+.overview-ring strong {
+  font-size: 18px;
+  line-height: 1.1;
+  letter-spacing: -.04em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-ring span {
+  font-size: 9.5px;
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+@media (max-width: 1440px) {
+  .overview-ring {
+    width: 98px;
+    height: 98px;
+  }
+  .overview-ring > div {
+    padding: 0 12px;
+  }
+  .overview-ring strong {
+    font-size: 15px;
+  }
+  .overview-ring span {
+    font-size: 8.5px;
+  }
+}
+
+@media print {
+  .overview-ring {
+    width: 64px;
+    height: 64px;
+  }
+  .overview-ring > div {
+    padding: 0 8px;
+  }
+  .overview-ring strong {
+    font-size: 10.5px;
+  }
+  .overview-ring span {
+    font-size: 6.5px;
   }
 }

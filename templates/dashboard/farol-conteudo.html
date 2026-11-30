@@ -27,15 +27,19 @@
   <ul class="mt-2 space-y-2">
     <li class="flex flex-wrap items-center gap-2">
       <c-dashboard.farol-badge faixa="ok" rotulo="Meta atingida" />
-      <span class="text-text-muted">Execução igual ou superior a 90% da meta. Situação regular, meta atingida ou em vias de conclusão. Não requer decisão.</span>
+      <span class="text-text-muted">Execução superior a 90% da meta.</span>
     </li>
     <li class="flex flex-wrap items-center gap-2">
       <c-dashboard.farol-badge faixa="parcial" rotulo="Execução parcial" />
-      <span class="text-text-muted">Execução entre 50% e 90%. Exige acompanhamento e replanejamento do cronograma de desembolso no trimestre seguinte.</span>
+      <span class="text-text-muted">Entre 50% e 90%, exige acompanhamento.</span>
     </li>
     <li class="flex flex-wrap items-center gap-2">
       <c-dashboard.farol-badge faixa="critica" rotulo="Execução crítica" />
-      <span class="text-text-muted">Execução inferior a 50%. Exige ação corretiva imediata, com revisão da meta, do prazo ou da alocação de recursos.</span>
+      <span class="text-text-muted">Inferior a 50%, exige ação corretiva.</span>
+    </li>
+    <li class="flex flex-wrap items-center gap-2">
+      <c-dashboard.farol-badge faixa="neutra" rotulo="Sem lançamento" />
+      <span class="text-text-muted">Período sem dado registrado.</span>
     </li>
   </ul>
 </section>

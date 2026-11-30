@@ -7,38 +7,38 @@
 <div id="operation-board" data-testid="operation-board" data-user="{{ request.user.pk }}" data-period="{{ periodo.pk }}" data-mobile-status="{{ mobile_status }}">
 <nav class="op-mobile-tabs" aria-label="Status das propostas">{% for c in colunas %}<button type="button" data-mobile-status="{{ c.status }}">{{ c.titulo }} ({{ c.total }})</button>{% endfor %}</nav>
 <div class="op-columns">{% for c in colunas %}<section class="op-column" data-status="{{ c.status }}" aria-label="{{ c.titulo }}">
-<header class="op-column-header"><h2>{{ c.titulo }} <span class="feature-badge">{{ c.total }}</span></h2>{% if c.status == 'APROVADO' %}<button class="feature-button" type="button" data-approved-toggle data-open="{% if aprovados_abertos %}1{% else %}0{% endif %}" data-url="{{ toggle_url }}" aria-expanded="{% if aprovados_abertos %}true{% else %}false{% endif %}" hx-get="{{ toggle_url }}" hx-target="#operation-board" hx-select="#operation-board" hx-swap="outerHTML">{% if aprovados_abertos %}Recolher{% else %}Expandir{% endif %}</button>{% endif %}</header>
-{% if c.pagina %}<div class="op-column-body">{% for item in c.pagina %}<article class="op-card" data-testid="operational-card"><small>{{ item.indicador.pilar.nome }} · {{ item.indicador.get_base_display }}</small><h3>{{ item.indicador.nome }}</h3><strong class="op-card-value">{{ item.valor_formatado }}</strong><p>{{ item.periodo.competencia|date:'m/Y' }} · {{ item.criado_por.nome_exibicao }}</p>{% if item.status == 'DEVOLVIDO' %}<p>{{ item.comentario_revisao|truncatechars:110 }}</p>{% endif %}<a class="feature-button" href="{{ item.detalhe_url }}" hx-get="{{ item.detalhe_url }}" hx-target="#operation-detail" hx-swap="innerHTML">{% if item.status == 'ENVIADO' %}Revisar proposta{% else %}Ver detalhes{% endif %}</a></article>{% empty %}<p class="feature-muted">Nenhuma proposta neste status.</p>{% endfor %}</div><nav class="op-pagination" aria-label="Páginas de {{ c.titulo }}">{% if c.anterior %}<a href="{{ c.anterior }}" hx-get="{{ c.anterior }}" hx-target="#operation-board" hx-select="#operation-board" hx-swap="outerHTML">Anterior</a>{% endif %}<span>{{ c.pagina.start_index }}–{{ c.pagina.end_index }} / {{ c.total }}</span>{% if c.proxima %}<a href="{{ c.proxima }}" hx-get="{{ c.proxima }}" hx-target="#operation-board" hx-select="#operation-board" hx-swap="outerHTML">Próxima</a>{% endif %}</nav>
+<header class="op-column-header"><h2>{{ c.titulo }} <span class="feature-badge {% if c.status == 'ENVIADO' %}blue{% elif c.status == 'DEVOLVIDO' %}orange{% elif c.status == 'APROVADO' %}green{% endif %}">{{ c.total }}</span></h2>{% if c.status == 'APROVADO' %}<button class="feature-button" type="button" data-approved-toggle data-open="{% if aprovados_abertos %}1{% else %}0{% endif %}" data-url="{{ toggle_url }}" aria-expanded="{% if aprovados_abertos %}true{% else %}false{% endif %}" hx-get="{{ toggle_url }}" hx-target="#operation-board" hx-select="#operation-board" hx-swap="outerHTML">{% if aprovados_abertos %}Recolher{% else %}Expandir{% endif %}</button>{% endif %}</header>
+{% if c.pagina %}<div class="op-column-body">{% for item in c.pagina %}<article class="op-card" data-testid="operational-card"><small>{{ item.indicador.pilar.nome }} · {{ item.indicador.get_base_display }}</small><h3>{{ item.indicador.nome }}</h3><strong class="op-card-value">{{ item.valor_formatado }}</strong><p>{{ item.periodo.competencia|date:'m/Y' }} · {{ item.criado_por.nome_exibicao }}</p>{% if item.status == 'DEVOLVIDO' %}<p class="op-card-review-note">{{ item.comentario_revisao|truncatechars:110 }}</p>{% endif %}<div class="op-card-actions"><a class="feature-button {% if item.status == 'ENVIADO' %}primary{% endif %}" href="{{ item.detalhe_url }}" hx-get="{{ item.detalhe_url }}" hx-target="#operation-detail" hx-swap="innerHTML">{% if item.status == 'ENVIADO' %}Revisar proposta{% else %}Ver detalhes{% endif %}</a></div></article>{% empty %}<p class="op-empty-state">Nenhuma proposta neste status.</p>{% endfor %}</div><nav class="op-pagination" aria-label="Páginas de {{ c.titulo }}">{% if c.anterior %}<a href="{{ c.anterior }}" hx-get="{{ c.anterior }}" hx-target="#operation-board" hx-select="#operation-board" hx-swap="outerHTML">Anterior</a>{% endif %}<span>{{ c.pagina.start_index }}–{{ c.pagina.end_index }} / {{ c.total }}</span>{% if c.proxima %}<a href="{{ c.proxima }}" hx-get="{{ c.proxima }}" hx-target="#operation-board" hx-select="#operation-board" hx-swap="outerHTML">Próxima</a>{% endif %}</nav>
 {% elif c.status == 'APROVADO' %}<p class="op-collapsed">{{ c.total }} resultados aprovados. Expanda para consultar.</p>{% else %}<p class="op-collapsed">Nenhuma proposta neste status.</p>{% endif %}</section>{% endfor %}</div></div>
 
-<section id="semestral-board" data-testid="semestral-board" style="margin-top:28px;">
-  <div class="feature-heading" style="margin-bottom:12px;">
+<section id="semestral-board" data-testid="semestral-board" class="op-section-divider">
+  <div class="op-section-header">
     <div>
-      <h2 style="font-size:18px; font-weight:700; margin:0;">
+      <h2>
         Prestação de Contas Semestral — Coletas Mensais
         {% if semestral_escopo == 'mes' %}({{ periodo.competencia|date:'m/Y' }}){% else %}(Todas as competências){% endif %}
-        <span class="feature-badge {% if semestral_total_analise %}purple{% else %}neutral{% endif %}" style="margin-left:6px;">
+        <span class="feature-badge {% if semestral_total_analise %}purple{% else %}neutral{% endif %}">
           {{ semestral_total_analise }} em análise
         </span>
       </h2>
-      <p class="feature-description" style="margin:4px 0 0;">
+      <p class="feature-description">
         Entregas submetidas pelos Pontos Focais nas planilhas oficiais EMBRAPII v3.1. Aprovação e devolução são centralizadas exclusivamente neste painel; ao aprovar, os indicadores e novos projetos são sincronizados automaticamente com os Dashboards.
       </p>
     </div>
-    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+    <div class="op-section-actions">
       <a href="{{ semestral_escopo_toggle_url }}#semestral-board" class="feature-button" data-testid="btn-semestral-escopo">
         {% if semestral_escopo == 'mes' %}Mostrar todas as competências{% else %}Filtrar apenas {{ periodo.competencia|date:'m/Y' }}{% endif %}
       </a>
-      <a href="{% url 'core:semestral' %}?ano={{ semestral_ano }}&semestre={{ semestral_semestre }}" class="feature-button">
+      <a href="{% url 'core:semestral' %}?ano={{ semestral_ano }}&semestre={{ semestral_semestre }}" class="feature-button primary">
         Abrir painel semestral
       </a>
     </div>
   </div>
-  <div class="op-columns" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+  <div class="op-columns op-columns--three">
     {% for col in semestral_colunas %}
     <section class="op-column" data-semestral-status="{{ col.status }}" aria-label="Semestral — {{ col.titulo }}">
       <header class="op-column-header">
-        <h2>{{ col.titulo }} <span class="feature-badge">{{ col.total }}</span></h2>
+        <h2>{{ col.titulo }} <span class="feature-badge {% if col.status == 'EM_ANALISE' %}blue{% elif col.status == 'DEVOLVIDO' %}orange{% elif col.status == 'APROVADO' %}green{% endif %}">{{ col.total }}</span></h2>
         {% if col.status == 'APROVADO' and col.total %}
         <form method="post" action="{% url 'semestral:arquivar_aprovados_lote' %}" style="margin:0;">
           {% csrf_token %}
@@ -52,22 +52,22 @@
       <div class="op-column-body">
         {% if col.status == 'APROVADO' %}
           {% for entry in col.itens %}
-          <article class="op-card" data-testid="semestral-approval-card" style="padding:10px 12px;">
+          <article class="op-card op-card--compact" data-testid="semestral-approval-card">
             <details>
-              <summary style="cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                <div style="min-width:0;">
+              <summary class="op-card-summary">
+                <div style="min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
                   <strong style="font-size:12px;">{{ entry.cfg.codigo }}</strong>
-                  <span class="feature-badge blue" style="margin-left:4px;">{{ entry.comp.competencia_mm_aaaa }}</span>
-                  <span style="font-size:11px; color:var(--color-text-muted,#62667e); margin-left:4px;">{{ entry.total_registros }} reg.</span>
+                  <span class="feature-badge blue">{{ entry.comp.competencia_mm_aaaa }}</span>
+                  <span class="op-card-meta">{{ entry.total_registros }} reg.</span>
                 </div>
-                <span style="font-size:11px; color:var(--color-text-muted,#62667e); white-space:nowrap;">Detalhes ▾</span>
+                <span class="op-card-meta" style="white-space:nowrap;">Detalhes ▾</span>
               </summary>
-              <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--color-border,#dce1ed);">
+              <div class="op-card-details">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
                   <small>Planilha {{ entry.cfg.arquivo_embrapii }}</small>
                   <span class="feature-badge {{ entry.comp.badge_variant }}">{{ entry.comp.get_status_display }}</span>
                 </div>
-                <h3 style="margin:6px 0;">{{ entry.cfg.nome }}</h3>
+                <h3>{{ entry.cfg.nome }}</h3>
                 {% if entry.resumo_abas %}
                 <p style="margin:6px 0;">
                   {% for aba in entry.resumo_abas %}
@@ -91,7 +91,7 @@
                 {% if entry.comp.comentario_revisao %}
                 <p><strong>Revisão:</strong> {{ entry.comp.comentario_revisao|truncatechars:140 }}</p>
                 {% endif %}
-                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center;">
+                <div class="op-card-actions">
                   <a class="feature-button" style="padding:5px 10px; font-size:11px;" href="{{ entry.inspecionar_url }}">Inspecionar registros</a>
                   <form method="post" action="{% url 'semestral:arquivar_competencia' entry.comp.pk %}" style="display:inline; margin:0;">
                     {% csrf_token %}
@@ -100,45 +100,41 @@
                     <button type="submit" class="feature-button" style="padding:5px 10px; font-size:11px;" data-testid="btn-arquivar-semestral-{{ entry.comp.pk }}">Arquivar</button>
                   </form>
                 </div>
-                <details style="margin-top:8px;">
-                  <summary style="cursor:pointer; font-size:11px; color:#a9520a; font-weight:600;">
-                    Reabrir / Devolver para correção
-                  </summary>
-                  <form method="post" action="{% url 'semestral:devolver_competencia' entry.comp.pk %}" style="margin-top:8px;">
+                <details class="op-card-return">
+                  <summary>Reabrir / Devolver para correção</summary>
+                  <form method="post" action="{% url 'semestral:devolver_competencia' entry.comp.pk %}">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}#semestral-board">
-                    <textarea name="justificativa" rows="2" required placeholder="Descreva o ajuste necessário para o Ponto Focal..." style="width:100%; border:1px solid var(--color-border,#dce1ed); border-radius:6px; padding:6px; font-size:11px;"></textarea>
-                    <button type="submit" class="feature-button" style="margin-top:6px; color:#a9520a;" data-testid="btn-devolver-semestral-{{ entry.comp.pk }}">Confirmar devolução</button>
+                    <textarea name="justificativa" rows="2" required placeholder="Descreva o ajuste necessário para o Ponto Focal..."></textarea>
+                    <button type="submit" class="feature-button danger-ghost" style="margin-top:6px; padding:5px 10px; font-size:11px;" data-testid="btn-devolver-semestral-{{ entry.comp.pk }}">Confirmar devolução</button>
                   </form>
                 </details>
               </div>
             </details>
           </article>
           {% empty %}
-          <p class="feature-muted" style="padding:10px 4px;">
+          <p class="op-empty-state">
             {% if semestral_total_arquivados %}Todos os aprovados estão arquivados abaixo.{% else %}Nenhuma entrega semestral aprovada.{% endif %}
           </p>
           {% endfor %}
 
           {% if semestral_arquivados %}
-          <details data-testid="semestral-arquivados-drawer" style="margin:8px 0 12px; padding:8px 10px; border:1px dashed var(--color-border,#dce1ed); border-radius:8px; background:rgba(255,255,255,0.65);">
-            <summary style="cursor:pointer; font-size:11px; font-weight:600; color:var(--color-text-muted,#62667e);">
-              Arquivados ({{ semestral_total_arquivados }})
-            </summary>
-            <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+          <details data-testid="semestral-arquivados-drawer" class="op-archived-drawer">
+            <summary>Arquivados ({{ semestral_total_arquivados }})</summary>
+            <div class="op-archived-list">
               {% for entry in semestral_arquivados %}
-              <div data-testid="semestral-archived-item" style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 8px; background:#fff; border:1px solid var(--color-border,#dce1ed); border-radius:6px; font-size:11px;">
+              <div data-testid="semestral-archived-item" class="op-archived-item">
                 <div>
                   <strong>{{ entry.cfg.codigo }}</strong> · {{ entry.comp.competencia_mm_aaaa }}
-                  <span style="color:var(--color-text-muted,#62667e);">({{ entry.total_registros }} reg.)</span>
+                  <span class="op-card-meta">({{ entry.total_registros }} reg.)</span>
                 </div>
-                <div style="display:flex; gap:6px; align-items:center;">
-                  <a href="{{ entry.inspecionar_url }}" style="font-size:11px; text-decoration:underline;">Ver</a>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <a href="{{ entry.inspecionar_url }}">Ver</a>
                   <form method="post" action="{% url 'semestral:arquivar_competencia' entry.comp.pk %}" style="display:inline; margin:0;">
                     {% csrf_token %}
                     <input type="hidden" name="acao" value="desarquivar">
                     <input type="hidden" name="next" value="{{ request.get_full_path }}#semestral-board">
-                    <button type="submit" class="feature-button" style="padding:2px 7px; font-size:10px;" data-testid="btn-desarquivar-semestral-{{ entry.comp.pk }}">Restaurar</button>
+                    <button type="submit" class="feature-button" style="padding:3px 8px; font-size:10px;" data-testid="btn-desarquivar-semestral-{{ entry.comp.pk }}">Restaurar</button>
                   </form>
                 </div>
               </div>
@@ -174,12 +170,12 @@
             <p><em>"{{ entry.comp.observacao_submissao|truncatechars:140 }}"</em></p>
             {% endif %}
             {% if entry.comp.comentario_revisao %}
-            <p style="color:#a9520a;"><strong>Revisão:</strong> {{ entry.comp.comentario_revisao|truncatechars:140 }}</p>
+            <p class="op-card-review-note"><strong>Revisão:</strong> {{ entry.comp.comentario_revisao|truncatechars:140 }}</p>
             {% endif %}
-            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; align-items:center;">
+            <div class="op-card-actions">
               <a class="feature-button" href="{{ entry.inspecionar_url }}">Inspecionar registros</a>
               {% if entry.comp.status_aprovacao == 'EM_ANALISE' %}
-              <form method="post" action="{% url 'semestral:aprovar_competencia' entry.comp.pk %}" style="display:inline;">
+              <form method="post" action="{% url 'semestral:aprovar_competencia' entry.comp.pk %}" style="display:inline; margin:0;">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}#semestral-board">
                 <button type="submit" class="feature-button primary" data-testid="btn-aprovar-semestral-{{ entry.comp.pk }}">Aprovar</button>
@@ -187,21 +183,19 @@
               {% endif %}
             </div>
             {% if entry.comp.status_aprovacao == 'EM_ANALISE' %}
-            <details style="margin-top:8px;">
-              <summary style="cursor:pointer; font-size:11px; color:#a9520a; font-weight:600;">
-                Devolver com justificativa
-              </summary>
-              <form method="post" action="{% url 'semestral:devolver_competencia' entry.comp.pk %}" style="margin-top:8px;">
+            <details class="op-card-return">
+              <summary>Devolver com justificativa</summary>
+              <form method="post" action="{% url 'semestral:devolver_competencia' entry.comp.pk %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}#semestral-board">
-                <textarea name="justificativa" rows="2" required placeholder="Descreva o ajuste necessário para o Ponto Focal..." style="width:100%; border:1px solid var(--color-border,#dce1ed); border-radius:6px; padding:6px; font-size:11px;"></textarea>
-                <button type="submit" class="feature-button" style="margin-top:6px; color:#a9520a;" data-testid="btn-devolver-semestral-{{ entry.comp.pk }}">Confirmar devolução</button>
+                <textarea name="justificativa" rows="2" required placeholder="Descreva o ajuste necessário para o Ponto Focal..."></textarea>
+                <button type="submit" class="feature-button danger-ghost" style="margin-top:6px; padding:5px 10px; font-size:11px;" data-testid="btn-devolver-semestral-{{ entry.comp.pk }}">Confirmar devolução</button>
               </form>
             </details>
             {% endif %}
           </article>
           {% empty %}
-          <p class="feature-muted" style="padding:10px 4px;">Nenhuma entrega semestral neste status.</p>
+          <p class="op-empty-state">Nenhuma entrega semestral neste status.</p>
           {% endfor %}
         {% endif %}
       </div>

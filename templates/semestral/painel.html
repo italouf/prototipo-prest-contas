@@ -41,7 +41,7 @@
 </div>
 
 {% if ciclo.bloqueado_para_edicao_focal %}
-<div class="feature-notice" data-testid="banner-ciclo-bloqueado" style="border-color:#d97706; background:#fffbeb;">
+<div class="feature-notice feature-notice--warning" data-testid="banner-ciclo-bloqueado">
   <strong>Ciclo em status "{{ ciclo.get_status_display }}":</strong>
   {% if eh_gestor %}
   Edições e novos envios estão bloqueados para Pontos Focais e demais usuários. Como <strong>Master/Admin</strong>, você mantém permissão excepcional para editar registros a qualquer momento (todas as alterações ficam registradas na Auditoria).
@@ -287,41 +287,45 @@
 <div class="feature-panel">
   <div class="feature-panel-title">
     <h2>Períodos e Apresentações Mensais no Semestre ({{ ciclo.rotulo_painel }})</h2>
+    <span class="feature-muted">Acesse a apresentação mensal ou gerencie a abertura e fechamento da competência</span>
   </div>
-  <div class="feature-pad" style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-start;">
-    {% for p in periodos_portal %}
-    <div style="display:flex; flex-direction:column; gap:6px; padding:8px 10px; border:1px solid var(--fp-border,#dce1ed); border-radius:8px; background:#fff;">
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <a href="/prestacao/mensal/?periodo={{ p.competencia|date:'Y-m-d' }}" class="feature-button" style="padding:4px 10px; font-size:12px;">
-          {{ p.competencia|date:'m/Y' }} · {{ p.get_status_display }}
-        </a>
-        {% if eh_gestor and p.status == 'PLANEJADO' %}
-        <form method="post" action="{% url 'periods:acao' p.pk 'abrir' %}" style="margin:0;">
-          {% csrf_token %}
-          <input type="hidden" name="next" value="{{ request.get_full_path }}">
-          <button type="submit" class="feature-button primary" style="padding:4px 9px; font-size:11px;" data-testid="btn-semestral-abrir-periodo-{{ p.pk }}">Abrir</button>
-        </form>
-        {% elif eh_gestor and p.permite_edicao %}
-        <form method="post" action="{% url 'periods:acao' p.pk 'fechar' %}" style="margin:0;" onsubmit="return confirm('Fechar o período {{ p.competencia|date:'m/Y' }} gera o snapshot e bloqueia novos lançamentos manuais. Confirma?');">
-          {% csrf_token %}
-          <input type="hidden" name="next" value="{{ request.get_full_path }}">
-          <button type="submit" class="feature-button" style="padding:4px 9px; font-size:11px;" data-testid="btn-semestral-fechar-periodo-{{ p.pk }}">Fechar</button>
-        </form>
+  <div class="feature-pad">
+    <div class="semestral-periods-grid">
+      {% for p in periodos_portal %}
+      <div class="semestral-period-card {% if p.status == 'FECHADO' %}semestral-period-card--closed{% elif p.status == 'PLANEJADO' %}semestral-period-card--planned{% else %}semestral-period-card--open{% endif %}">
+        <div class="semestral-period-card__top">
+          <a href="/prestacao/mensal/?periodo={{ p.competencia|date:'Y-m-d' }}" class="semestral-period-card__link" title="Abrir apresentação mensal {{ p.competencia|date:'m/Y' }}">
+            <span class="semestral-period-card__dot" aria-hidden="true"></span>
+            <span>{{ p.competencia|date:'m/Y' }} · {{ p.get_status_display }}</span>
+          </a>
+          {% if eh_gestor and p.status == 'PLANEJADO' %}
+          <form method="post" action="{% url 'periods:acao' p.pk 'abrir' %}" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="feature-button primary" style="padding:5px 10px; font-size:11px;" data-testid="btn-semestral-abrir-periodo-{{ p.pk }}">Abrir</button>
+          </form>
+          {% elif eh_gestor and p.permite_edicao %}
+          <form method="post" action="{% url 'periods:acao' p.pk 'fechar' %}" style="margin:0;" onsubmit="return confirm('Fechar o período {{ p.competencia|date:'m/Y' }} gera o snapshot e bloqueia novos lançamentos manuais. Confirma?');">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="feature-button" style="padding:5px 10px; font-size:11px;" data-testid="btn-semestral-fechar-periodo-{{ p.pk }}">Fechar</button>
+          </form>
+          {% endif %}
+        </div>
+        {% if eh_gestor and p.status == 'FECHADO' %}
+        <details class="semestral-period-card__reopen" data-testid="detalhe-reabrir-periodo-{{ p.pk }}">
+          <summary>Reabrir período {{ p.competencia|date:'m/Y' }}</summary>
+          <form method="post" action="{% url 'periods:acao' p.pk 'reabrir' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="text" name="justificativa" required placeholder="Justificativa da reabertura..." aria-label="Justificativa da reabertura">
+            <button type="submit" class="feature-button primary" style="padding:5px 10px; font-size:11px; align-self:flex-start;" data-testid="btn-semestral-reabrir-periodo-{{ p.pk }}">Confirmar</button>
+          </form>
+        </details>
         {% endif %}
       </div>
-      {% if eh_gestor and p.status == 'FECHADO' %}
-      <details data-testid="detalhe-reabrir-periodo-{{ p.pk }}">
-        <summary style="cursor:pointer; font-size:11px; color:#a9520a; font-weight:600;">Reabrir período {{ p.competencia|date:'m/Y' }}</summary>
-        <form method="post" action="{% url 'periods:acao' p.pk 'reabrir' %}" style="margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-          {% csrf_token %}
-          <input type="hidden" name="next" value="{{ request.get_full_path }}">
-          <input type="text" name="justificativa" required placeholder="Justificativa..." aria-label="Justificativa da reabertura" style="padding:4px 8px; border:1px solid var(--fp-border,#dce1ed); border-radius:6px; font-size:11px; min-width:170px;">
-          <button type="submit" class="feature-button primary" style="padding:4px 9px; font-size:11px;" data-testid="btn-semestral-reabrir-periodo-{{ p.pk }}">Confirmar</button>
-        </form>
-      </details>
-      {% endif %}
+      {% endfor %}
     </div>
-    {% endfor %}
   </div>
 </div>
 {% endif %}

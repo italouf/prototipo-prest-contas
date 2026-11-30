@@ -37,12 +37,12 @@
 
 {% if bloqueada_por_ciclo %}
   {% if eh_gestor %}
-  <div class="feature-notice" data-testid="banner-excecao-gestor-ciclo" style="border-color:#2563eb; background:#eff6ff;">
+  <div class="feature-notice feature-notice--info" data-testid="banner-excecao-gestor-ciclo">
     <strong>Ciclo em status "{{ ciclo.get_status_display }}" (bloqueado para Pontos Focais):</strong>
     Como <strong>Master/Admin</strong>, você mantém permissão excepcional para incluir, editar, excluir ou submeter registros neste ciclo. Toda modificação é registrada na trilha de <strong>Auditoria</strong>.
   </div>
   {% else %}
-  <div class="feature-notice" data-testid="banner-bloqueio-ciclo-focal" style="border-color:#d97706; background:#fffbeb;">
+  <div class="feature-notice feature-notice--warning" data-testid="banner-bloqueio-ciclo-focal">
     <strong>Edição e envio bloqueados — Ciclo "{{ ciclo.get_status_display }}":</strong>
     Como o ciclo <strong>{{ ciclo.rotulo_painel }}</strong> está com status <strong>{{ ciclo.get_status_display }}</strong>, não é permitido editar ou enviar novas informações para aprovação. Caso seja necessário algum ajuste excepcional, acione a Coordenação (Master/Admin).
   </div>
@@ -50,7 +50,7 @@
 {% endif %}
 
 {% if comp.status_aprovacao == 'DEVOLVIDO' %}
-<div class="feature-notice" data-testid="banner-devolvido-semestral" style="border-color:#d97706; background:#fffbeb;">
+<div class="feature-notice feature-notice--warning" data-testid="banner-devolvido-semestral">
   <strong>Devolvida para correção pela Coordenação</strong>
   {% if comp.revisado_por %} por {{ comp.revisado_por.nome_exibicao }}{% endif %}
   {% if comp.revisado_em %} em {{ comp.revisado_em|date:'d/m/Y H:i' }}{% endif %}:
@@ -60,7 +60,7 @@
   {% endif %}
 </div>
 {% elif comp.status_aprovacao == 'APROVADO' %}
-<div class="feature-notice" data-testid="banner-aprovado-semestral" style="border-color:#15803d; background:#f0fdf4; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+<div class="feature-notice feature-notice--success feature-notice-bar" data-testid="banner-aprovado-semestral">
   <div>
     <strong>Competência aprovada pela Coordenação</strong>
     {% if comp.revisado_por %} ({{ comp.revisado_por.nome_exibicao }}{% if comp.revisado_em %} em {{ comp.revisado_em|date:'d/m/Y H:i' }}{% endif %}){% endif %}.
@@ -164,7 +164,7 @@
             <a href="{% url 'semestral:competencia_form' comp.pk %}?aba={{ spec.slug }}&editar={{ linha.obj.pk }}" class="feature-button" style="padding:4px 9px;">Editar</a>
             <form method="post" action="{% url 'semestral:excluir_registro' comp.pk spec.slug linha.obj.pk %}" style="display:inline;" onsubmit="return confirm('Confirma excluir este registro?');">
               {% csrf_token %}
-              <button type="submit" class="feature-button" style="padding:4px 9px; color:#a9520a;">Excluir</button>
+              <button type="submit" class="feature-button danger-ghost" style="padding:4px 9px;">Excluir</button>
             </form>
           </td>
           {% endif %}
@@ -192,7 +192,7 @@
     {% if form.non_field_errors %}
     <div class="feature-error">{{ form.non_field_errors }}</div>
     {% endif %}
-    <div id="portfolio-prefill-notice" class="feature-notice" style="display:none; margin-bottom:12px; border-color:#2563eb; background:#eff6ff;">
+    <div id="portfolio-prefill-notice" class="feature-notice feature-notice--info" style="display:none; margin-bottom:12px;">
       <strong>Pré-preenchido com o Portfólio Oficial (FINANCEIRO_GERAL):</strong> título, datas, status e valor planejado foram carregados automaticamente. Você pode ajustar qualquer campo antes de salvar.
     </div>
     <div class="feature-fields">

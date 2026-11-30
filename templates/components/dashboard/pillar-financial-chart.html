@@ -1,7 +1,7 @@
 {% load core_extras l10n %}
 <c-vars grafico="" />
 <figure class="pillar-financial-chart" data-testid="grafico-financeiro-pilar" aria-label="{{ grafico.titulo|default:'Carteira de projetos por etapa' }}">
-  <figcaption>{{ grafico.titulo|default:"Carteira de projetos por etapa" }} <span>{{ grafico.subtitulo|default:"Compare os valores orçados com o realizado e as projeções." }}</span></figcaption>
+  <figcaption>{{ grafico.titulo|default:"Carteira de projetos por etapa" }}{% if grafico.subtitulo %} <span>{{ grafico.subtitulo }}</span>{% endif %}</figcaption>
   <div class="pillar-chart-legend">
     <span><i class="pillar-chart-orcado"></i>Orçado dos projetos</span><span><i class="pillar-chart-realizado"></i>Realizado</span><span><i class="pillar-chart-projetado_2026"></i>Projetado 2026</span><span><i class="pillar-chart-projetado_2027"></i>Projetado 2027</span>
   </div>
