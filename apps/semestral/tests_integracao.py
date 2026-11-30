@@ -43,10 +43,12 @@ from .integracao import (
     aprovar_integracao_operacional,
     calcular_semaforo_coerencia,
     calcular_sugestoes_competencia,
+    integrar_competencia_automaticamente,
     listar_projetos_oficiais_para_pilar,
     sincronizar_projeto_para_catalogo_oficial,
     validar_vinculo_projeto_oficial,
 )
+from .sla import aprovar_competencia, devolver_competencia, submeter_competencia
 from .models import (
     CicloSemestral,
     CompetenciaMensalPilar,
@@ -778,8 +780,7 @@ class Fase2PonteAssistidaOperacionalTestes(IntegracaoSemestralBaseTestCase):
                 )
             self.client.force_login(nao_gestor)
             resp = self.client.post(
-                reverse("semestral:integrar_operacional", args=[comp_fin.pk]),
-                {"tipo_alvo": "OUTRASFONTES_REALIZADO", "modo": "PROPOSTA"},
+                reverse("semestral:aprovar_competencia", args=[comp_fin.pk]),
             )
             self.assertEqual(resp.status_code, 403)
 
@@ -812,63 +813,67 @@ class Fase2PonteAssistidaOperacionalTestes(IntegracaoSemestralBaseTestCase):
                 comp_fin, "OUTRASFONTES_REALIZADO", self.master, acompanhamento=self.acomp
             )
 
-    def test_fluxo_http_ponte_operacional_atalho_no_board_e_trilha_completa_auditlog(self):
+    def test_aprovacao_automatica_http_atualiza_dashboards_sem_ui_ponte_e_registra_auditlog(self):
         self.confirmar_base()
-        comp_fin = self.aprovar_comp(self.comp("FIN_QUIIN", date(2026, 10, 1)))
-        self.criar_outras_fontes(comp_fin, D("25000.00"), descricao="HTTP test")
+        comp_fin = self.comp("FIN_QUIIN", date(2026, 10, 1))
+        self.criar_outras_fontes(comp_fin, D("25000.00"), descricao="HTTP auto test")
+        self.criar_associada(comp_fin, contrib_ano1=D("40000.00"), vigente="Sim")
+        submeter_competencia(comp_fin, usuario=self.master, observacao="Pronto para aprovação")
 
-        # Painel de aprovação exibe atalho da ponte com contagem pendente
-        self.client.force_login(self.master)
-        resp_board = self.client.get(
-            reverse("entries:aprovacao", args=[self.periodo_out.pk]) + "?semestral_escopo=todos"
-        )
-        self.assertEqual(resp_board.status_code, 200)
-        self.assertContains(resp_board, f'data-testid="btn-ponte-operacional-{comp_fin.pk}"')
-        self.assertContains(resp_board, "Atualizar Dashboards (1)")
-
-        # Página da competência exibe bloco #ponte-operacional para Master
-        resp_form = self.client.get(reverse("semestral:competencia_form", args=[comp_fin.pk]))
-        self.assertEqual(resp_form.status_code, 200)
-        self.assertContains(resp_form, 'id="ponte-operacional"')
-
-        # PontoFocal não vê bloco #ponte-operacional na competência aprovada do seu pilar
-        comp_pdi = self.aprovar_comp(self.comp("AFCCT", date(2026, 10, 1)))
-        self.criar_projeto_afcct(comp_pdi, "Proj Visibilidade", criado_por=self.focal_pdi)
-        self.client.force_login(self.focal_pdi)
-        resp_focal = self.client.get(reverse("semestral:competencia_form", args=[comp_pdi.pk]))
-        self.assertEqual(resp_focal.status_code, 200)
-        self.assertNotContains(resp_focal, 'id="ponte-operacional"')
-
-        # Executa integração via HTTP POST como Master em modo PROPOSTA e depois aprova
-        self.client.force_login(self.master)
         of_antes = ler_estado_operacional(self.acomp).total("OUTRASFONTES", "realizado")
-        resp_post = self.client.post(
-            reverse("semestral:integrar_operacional", args=[comp_fin.pk]),
-            {
-                "tipo_alvo": "OUTRASFONTES_REALIZADO",
-                "modo": "PROPOSTA",
-                "valor_alvo_final": f"{(of_antes + D('25000.00')):.2f}",
-                "justificativa": "Conciliado com extrato outubro",
-            },
+        at_cap_antes = ler_estado_operacional(self.acomp).total("AT", "captado")
+        pe03_antes = ler_estado_operacional(self.acomp).valor("kpi:PE-03") or D("0")
+
+        # Master aprova no fluxo HTTP oficial -> integra automaticamente sem ponte manual
+        self.client.force_login(self.master)
+        resp_aprov = self.client.post(
+            reverse("semestral:aprovar_competencia", args=[comp_fin.pk]),
+            {"comentario": "Conferido com extrato outubro"},
         )
-        self.assertEqual(resp_post.status_code, 302)
-        self.assertIn("#ponte-operacional", resp_post["Location"])
+        self.assertEqual(resp_aprov.status_code, 302)
+
+        comp_fin.refresh_from_db()
+        self.assertEqual(comp_fin.status_aprovacao, "APROVADO")
+
+        invalidar_cache()
+        estado_depois = ler_estado_operacional(self.acomp)
+        self.assertEqual(estado_depois.total("OUTRASFONTES", "realizado"), of_antes + D("25000.00"))
+        self.assertEqual(estado_depois.total("AT", "captado"), at_cap_antes + D("40000.00"))
+        self.assertEqual(estado_depois.valor("kpi:PE-03"), pe03_antes + 1)
 
         integ = IntegracaoSemestralOperacional.objects.get(
             competencia_mensal=comp_fin, tipo_alvo="OUTRASFONTES_REALIZADO", status_execucao="APLICADA"
         )
-        op.aprovar(integ.lancamento_operacional, self.master)
+        self.assertEqual(integ.lancamento_operacional.status, "APROVADO")
+        self.assertEqual(integ.lancamento_operacional.origem, "Integração Semestral (Automática)")
 
-        # Verifica trilha completa de auditabilidade (criação carteira + envio + aprovação + integração)
-        self.assertTrue(
-            AuditLog.objects.filter(acao="CRIAR_PROJETO_FIN_FONTE", usuario=self.master).exists()
+        # Painel de aprovação NÃO exibe botões ou badges da ponte assistida
+        resp_board = self.client.get(
+            reverse("entries:aprovacao", args=[self.periodo_out.pk]) + "?semestral_escopo=todos"
         )
+        self.assertEqual(resp_board.status_code, 200)
+        self.assertNotContains(resp_board, f'data-testid="btn-ponte-operacional-{comp_fin.pk}"')
+        self.assertNotContains(resp_board, "Ponte Dashboards")
+        self.assertNotContains(resp_board, "Atualizar Dashboards")
+
+        # Tela da competência NÃO exibe #ponte-operacional e mostra confirmação read-only da sincronização automática
+        resp_form = self.client.get(reverse("semestral:competencia_form", args=[comp_fin.pk]))
+        self.assertEqual(resp_form.status_code, 200)
+        self.assertNotContains(resp_form, 'id="ponte-operacional"')
+        self.assertNotContains(resp_form, "Ponte Assistida")
+        self.assertContains(resp_form, 'data-testid="resumo-integracao-automatica"')
+
+        # Trilha completa de auditabilidade (aprovação + criação carteira + publicação operacional + integração)
         self.assertTrue(
             AuditLog.objects.filter(
-                acao="ENVIAR_OPERACIONAL",
-                registro_id=str(integ.lancamento_operacional_id),
+                acao="SEMESTRAL_APROVADO",
+                entidade="CompetenciaMensalPilar",
+                registro_id=str(comp_fin.pk),
                 usuario=self.master,
             ).exists()
+        )
+        self.assertTrue(
+            AuditLog.objects.filter(acao="CRIAR_PROJETO_FIN_FONTE", usuario=self.master).exists()
         )
         self.assertTrue(
             AuditLog.objects.filter(
@@ -890,8 +895,6 @@ class Fase2PonteAssistidaOperacionalTestes(IntegracaoSemestralBaseTestCase):
         self.assertEqual(D(log_integ.valor_novo), of_antes + D("25000.00"))
         self.assertIn(f"Competência #{comp_fin.pk}", log_integ.justificativa)
         self.assertIn(str(integ.lancamento_operacional_id), log_integ.justificativa)
-        self.assertIn("Conciliado com extrato outubro", log_integ.justificativa)
-
 
 # ---------------------------------------------------------------------------
 # FASE 3 — SEMÁFORO DE COERÊNCIA NA CONCILIAÇÃO E FECHAMENTO DE CICLO
@@ -998,83 +1001,271 @@ class Fase3SemaforoCoerenciaTestes(IntegracaoSemestralBaseTestCase):
 
 
 # ---------------------------------------------------------------------------
-# FLUXO OPERACIONAL COMPLETO — APROVAÇÃO EM 1 CLIQUE, REAPLICAÇÃO SOBRE ENVIADO,
-# SINCRONIZAÇÃO DE PROJETO NOVO AO PORTFÓLIO OFICIAL E REALIZADO FINANCEIRO
+# INTEGRAÇÃO AUTOMÁTICA NA APROVAÇÃO (SAÍDA DE EM_ANALISE -> APROVADO)
 # ---------------------------------------------------------------------------
 
 
-class FluxoAprovacao1CliqueEPortfolioFinanceiroTestes(IntegracaoSemestralBaseTestCase):
-    def test_proposta_enviada_exibe_aviso_aguardando_e_aprovacao_em_1_clique_atualiza_dashboards(self):
+class FluxoIntegracaoAutomaticaNaAprovacaoTestes(IntegracaoSemestralBaseTestCase):
+    def test_aprovacao_afcct_sincroniza_novo_projeto_e_publica_kpis_preservando_orcado_vs_realizado(self):
         self.confirmar_base()
+        pdi_real_antes = ler_estado_operacional(self.acomp).total("PDI", "realizado")
         pe01_antes = ler_estado_operacional(self.acomp).kpi("PE-01", None)
+        pe08_antes = ler_estado_operacional(self.acomp).kpi("PE-08", None)
+        pe09_antes = ler_estado_operacional(self.acomp).kpi("PE-09", None)
         pdi_fis_antes = contexto_pilar(self.pilares["PDI"], "todos", "fis", self.master, self.acomp)["painel_pilar"]["executado"]
+        resumo_pdi_antes = ResumoFinanceiro.objects.get(
+            acompanhamento=self.acomp, origem="TAB. 1", pilar__codigo="PDI", ano__isnull=True
+        ).realizado
+        kpi_pe01_importado = KpiAcompanhamento.objects.get(acompanhamento=self.acomp, codigo="PE-01").acumulado
 
-        comp_afcct = self.aprovar_comp(self.comp("AFCCT"))
-        self.criar_projeto_afcct(comp_afcct, "Novo Projeto Teste Aprovacao")
-
-        integ = aplicar_sugestao_operacional(
-            comp_afcct, "KPI_PE-01", self.master, modo="PROPOSTA", acompanhamento=self.acomp
+        # Ponto Focal / Master cadastra um NOVO projeto (sem projeto_oficial) com Valor Planejado = R$ 50.000,00
+        comp_afcct = self.comp("AFCCT", date(2026, 10, 1))
+        reg = self.criar_projeto_afcct(comp_afcct, "Novo Projeto Auto AFCCT", projeto_oficial=None, criado_por=self.focal_pdi)
+        reg.valor_total_planejado = D("50000.00")
+        reg.save(update_fields=["valor_total_planejado"])
+        RegAfcctPedidoPi.objects.create(
+            competencia_mensal=comp_afcct,
+            titulo_pi="Patente Auto Qubit",
+            codigo_projeto="QIN-AFCCT-2026-10-1-1",
+            tipo_pi="Patente de Invenção",
+            data_pedido=date(2026, 10, 15),
+            numero_pedido_inpi="BR10202600999",
+            criado_por=self.focal_pdi,
         )
-        self.assertEqual(integ.lancamento_operacional.status, "ENVIADO")
+        RegAfcctPublicacao.objects.create(
+            competencia_mensal=comp_afcct,
+            titulo_publicacao="Artigo Auto Quantum",
+            codigo_projeto="QIN-AFCCT-2026-10-1-1",
+            data_publicacao_aceite=date(2026, 10, 20),
+            titulo_periodico="Quantum Journal",
+            classificacao_periodico="A1",
+            autores="Equipe QuIIN",
+            criado_por=self.focal_pdi,
+        )
 
-        # Enquanto ENVIADO, Dashboards Físicos ainda exibem o valor anterior
+        # Submete para análise (EM_ANALISE): ainda NÃO altera Dashboards nem cria Projeto Oficial
+        submeter_competencia(comp_afcct, usuario=self.focal_pdi, observacao="Coleta outubro")
+        self.assertEqual(comp_afcct.status_aprovacao, "EM_ANALISE")
         invalidar_cache()
         self.assertEqual(ler_estado_operacional(self.acomp).kpi("PE-01", None), pe01_antes)
+        reg.refresh_from_db()
+        self.assertIsNone(reg.projeto_oficial)
 
-        # Tela da competência deixa explícito que está aguardando aprovação, sem decimal bruto, com botão 1-clique e link do período exato
+        # Master aprova a competência -> integração automática executa na saída de EM_ANALISE
         self.client.force_login(self.master)
-        resp_pendente = self.client.get(reverse("semestral:competencia_form", args=[comp_afcct.pk]))
-        self.assertEqual(resp_pendente.status_code, 200)
-        self.assertContains(resp_pendente, 'data-testid="badge-aguardando-KPI_PE-01"')
-        self.assertContains(resp_pendente, 'data-testid="btn-aprovar-integracao-KPI_PE-01"')
-        self.assertContains(
-            resp_pendente,
-            reverse("entries:aprovacao", args=[integ.lancamento_operacional.periodo_id]),
+        resp = self.client.post(reverse("semestral:aprovar_competencia", args=[comp_afcct.pk]))
+        self.assertEqual(resp.status_code, 302)
+
+        # 1) Novo projeto foi sincronizado automaticamente ao Portfólio Oficial (Projeto + ProjetoFinanceiro + Base)
+        reg.refresh_from_db()
+        self.assertIsNotNone(reg.projeto_oficial)
+        proj = reg.projeto_oficial
+        self.assertEqual(proj.nome, "Novo Projeto Auto AFCCT")
+        self.assertEqual(proj.pilar.codigo, "PDI")
+        self.assertTrue(proj.ativo)
+
+        pf = ProjetoFinanceiro.objects.get(acompanhamento=self.acomp, projeto=proj, origem="TAB. 2")
+        self.assertEqual(pf.orcado, D("50000.00"))
+        self.assertEqual(pf.realizado, D("0.00"))  # Orçado != Realizado estritamente preservado
+
+        chave_proj = f"projeto:{proj.pk}:realizado"
+        self.assertTrue(
+            IndicadorOperacional.objects.filter(acompanhamento=self.acomp, chave=chave_proj, ativo=True).exists()
         )
-        self.assertContains(resp_pendente, f"{int(pe01_antes + 1)} projetos")
-        self.assertNotContains(resp_pendente, f"{int(pe01_antes + 1)},000000")
-        self.assertNotContains(resp_pendente, 'data-testid="badge-integrado-KPI_PE-01"')
+        base = BaseOperacional.objects.get(acompanhamento=self.acomp)
+        self.assertEqual(base.snapshot["alvos"][chave_proj]["valor"], "0.00")
 
-        # RBAC: PontoFocal não pode aprovar proposta operacional
-        self.client.force_login(self.focal_pdi)
-        resp_negado = self.client.post(
-            reverse("semestral:aprovar_integracao_operacional", args=[integ.pk])
-        )
-        self.assertEqual(resp_negado.status_code, 403)
-
-        # Master aprova em 1 clique -> Dashboards Físicos (Visão Geral e PDI) atualizam imediatamente
-        self.client.force_login(self.master)
-        resp_aprov = self.client.post(
-            reverse("semestral:aprovar_integracao_operacional", args=[integ.pk])
-        )
-        self.assertEqual(resp_aprov.status_code, 302)
-
-        integ.refresh_from_db()
-        integ.lancamento_operacional.refresh_from_db()
-        self.assertEqual(integ.lancamento_operacional.status, "APROVADO")
-        self.assertEqual(integ.lancamento_operacional.origem, "Integração Semestral (Aprovada)")
-
+        # 2) Total Realizado Financeiro de PDI NÃO é inflado pelo Valor Planejado (Orçado)
         invalidar_cache()
-        self.assertEqual(ler_estado_operacional(self.acomp).kpi("PE-01", None), pe01_antes + 1)
+        estado_pos = ler_estado_operacional(self.acomp)
+        self.assertEqual(estado_pos.total("PDI", "realizado"), pdi_real_antes)
+
+        # 3) KPIs físicos PE-01, PE-08 e PE-09 foram publicados automaticamente (APROVADO)
+        self.assertEqual(estado_pos.kpi("PE-01", None), pe01_antes + 1)
+        self.assertEqual(estado_pos.kpi("PE-08", None), pe08_antes + 1)
+        self.assertEqual(estado_pos.kpi("PE-09", None), pe09_antes + 1)
 
         painel_pdi_fis = contexto_pilar(self.pilares["PDI"], "todos", "fis", self.master, self.acomp)["painel_pilar"]
-        self.assertEqual(painel_pdi_fis["executado"], pdi_fis_antes + 1)
+        self.assertEqual(painel_pdi_fis["executado"], pdi_fis_antes + 2)  # PE-01 (+1) + PE-08 (+1)
 
-        # AuditLog registra a aprovação via ponte
+        # 4) Projeto já aparece em PDI (Físico -> Entregáveis dos projetos) e PDI (Financeiro)
+        resp_pdi_fis = self.client.get(reverse("core:pilar", args=[self.pilares["PDI"].pk]) + "?base=fis")
+        self.assertEqual(resp_pdi_fis.status_code, 200)
+        self.assertContains(resp_pdi_fis, "Novo Projeto Auto AFCCT")
+
+        resp_pdi_fin = self.client.get(reverse("core:pilar", args=[self.pilares["PDI"].pk]) + "?base=fin")
+        self.assertEqual(resp_pdi_fin.status_code, 200)
+        self.assertContains(resp_pdi_fin, "Novo Projeto Auto AFCCT")
+
+        # 5) Dados importados originais (ResumoFinanceiro / KpiAcompanhamento) permanecem intactos
+        self.assertEqual(
+            ResumoFinanceiro.objects.get(
+                acompanhamento=self.acomp, origem="TAB. 1", pilar__codigo="PDI", ano__isnull=True
+            ).realizado,
+            resumo_pdi_antes,
+        )
+        self.assertEqual(
+            KpiAcompanhamento.objects.get(acompanhamento=self.acomp, codigo="PE-01").acumulado,
+            kpi_pe01_importado,
+        )
+
+        # 6) AuditLog completo
         self.assertTrue(
             AuditLog.objects.filter(
-                acao="SEMESTRAL_INTEGRACAO_APROVADA",
-                entidade="IntegracaoSemestralOperacional",
-                registro_id=str(integ.pk),
+                acao="SEMESTRAL_PROJETO_SINCRONIZADO_CATALOGO",
+                entidade="Projeto",
+                registro_id=str(proj.pk),
                 usuario=self.master,
             ).exists()
         )
+        self.assertEqual(
+            IntegracaoSemestralOperacional.objects.filter(
+                competencia_mensal=comp_afcct,
+                status_execucao="APLICADA",
+                lancamento_operacional__status="APROVADO",
+            ).count(),
+            3,
+        )
 
-        # Agora a tela exibe badge verde "Publicado nos Dashboards" e remove o aviso âmbar
-        resp_pub = self.client.get(reverse("semestral:competencia_form", args=[comp_afcct.pk]))
-        self.assertEqual(resp_pub.status_code, 200)
-        self.assertContains(resp_pub, 'data-testid="badge-integrado-KPI_PE-01"')
-        self.assertNotContains(resp_pub, 'data-testid="badge-aguardando-KPI_PE-01"')
+        # 7) Exportação EMBRAPII v3.1 continua 100% íntegra
+        _nome, dados_xlsx = exportar_planilha_embrapii(self.ciclo_s2, "AFCCT")
+        template_path, _pattern = TEMPLATE_MAP["AFCCT"]
+        relatorio = validar_integridade_xlsx(template_path, dados_xlsx)
+        self.assertGreater(relatorio["sheets_checked"], 0)
+        self.assertGreater(relatorio["formulas_preserved"], 0)
+
+    def test_aprovacao_automatica_fcrh_acs_e_at_cobre_todos_os_pilares(self):
+        self.confirmar_base()
+        estado_pre = ler_estado_operacional(self.acomp)
+        pe07_antes = estado_pre.valor("kpi:PE-07") or D("0")
+        pe05_antes = estado_pre.valor("kpi:PE-05") or D("0")
+        pe06_antes = estado_pre.valor("kpi:PE-06") or D("0")
+        at_real_antes = estado_pre.total("AT", "realizado")
+        of_real_antes = estado_pre.total("OUTRASFONTES", "realizado")
+
+        # FCRH: novo projeto + 11 concluintes -> sincroniza TAB. 4 + publica PE-07 (+11)
+        comp_fcrh = self.comp("FCRH", date(2026, 10, 1))
+        reg_fcrh = self.criar_projeto_fcrh(comp_fcrh, "Curso Quântica Auto", qtd_concluiram=11, projeto_oficial=None)
+        submeter_competencia(comp_fcrh, usuario=self.master)
+        aprovar_competencia(comp_fcrh, usuario=self.master)
+
+        # ACS: nova EBT + novo projeto -> sincroniza TAB. 6 + publica PE-05 (+1) e PE-06 (+1)
+        comp_acs = self.comp("ACS", date(2026, 10, 1))
+        RegAcsEmpresa.objects.create(
+            competencia_mensal=comp_acs,
+            razao_social="QStart Auto Ltda",
+            nome_fantasia="QStart Auto",
+            codigo_projeto="QIN-PJACS-2026-10-1-1",
+            cnpj="11.222.333/0001-44",
+            eh_ebt_ou_startup="Sim",
+            startup_atraida_criada="Atraída",
+            nome_contato="Marina",
+            cargo="CTO",
+            telefone="71988887777",
+            email="marina@qstart.local",
+            houve_alavancagem="Não",
+            criado_por=self.master,
+        )
+        reg_acs = self.criar_projeto_acs(comp_acs, "Projeto ACS Auto", projeto_oficial=None)
+        submeter_competencia(comp_acs, usuario=self.master)
+        aprovar_competencia(comp_acs, usuario=self.master)
+
+        # AT: 1 atividade recurso AT + 1 atividade Outra Fonte -> publica AT_REALIZADO + OUTRASFONTES_REALIZADO_AT
+        comp_at = self.comp("AT", date(2026, 10, 1))
+        self.criar_atividade_at(comp_at, "Missão AT Auto", "Recurso AT", D("18000.00"))
+        self.criar_atividade_at(comp_at, "Evento Outra Fonte Auto", "Outra Fonte", D("7500.00"))
+        submeter_competencia(comp_at, usuario=self.master)
+        aprovar_competencia(comp_at, usuario=self.master)
+
+        reg_fcrh.refresh_from_db()
+        reg_acs.refresh_from_db()
+        self.assertIsNotNone(reg_fcrh.projeto_oficial)
+        self.assertIsNotNone(reg_acs.projeto_oficial)
+        self.assertTrue(
+            ProjetoFinanceiro.objects.filter(
+                acompanhamento=self.acomp, projeto=reg_fcrh.projeto_oficial, origem="TAB. 4", realizado=D("0.00")
+            ).exists()
+        )
+        self.assertTrue(
+            ProjetoFinanceiro.objects.filter(
+                acompanhamento=self.acomp, projeto=reg_acs.projeto_oficial, origem="TAB. 6", realizado=D("0.00")
+            ).exists()
+        )
+
+        invalidar_cache()
+        estado_pos = ler_estado_operacional(self.acomp)
+        self.assertEqual(estado_pos.valor("kpi:PE-07"), pe07_antes + 11)
+        self.assertEqual(estado_pos.valor("kpi:PE-05"), pe05_antes + 1)
+        self.assertEqual(estado_pos.valor("kpi:PE-06"), pe06_antes + 1)
+        self.assertEqual(estado_pos.total("AT", "realizado"), at_real_antes + D("18000.00"))
+        self.assertEqual(estado_pos.total("OUTRASFONTES", "realizado"), of_real_antes + D("7500.00"))
+
+    def test_idempotencia_devolucao_edicao_e_reaprovacao_aplica_apenas_delta(self):
+        self.confirmar_base()
+        pe01_antes = ler_estado_operacional(self.acomp).kpi("PE-01", None)
+
+        comp_afcct = self.comp("AFCCT", date(2026, 10, 1))
+        reg1 = self.criar_projeto_afcct(comp_afcct, "Projeto Delta 1", projeto_oficial=None)
+        submeter_competencia(comp_afcct, usuario=self.master)
+        aprovar_competencia(comp_afcct, usuario=self.master)
+
+        invalidar_cache()
+        self.assertEqual(ler_estado_operacional(self.acomp).kpi("PE-01", None), pe01_antes + 1)
+        integ1 = IntegracaoSemestralOperacional.objects.get(
+            competencia_mensal=comp_afcct, tipo_alvo="KPI_PE-01", status_execucao="APLICADA"
+        )
+
+        # Devolve e reaprova SEM alterar quantidade -> idempotente (nenhuma dupla contagem)
+        devolver_competencia(comp_afcct, usuario=self.master, justificativa="Conferência documental")
+        submeter_competencia(comp_afcct, usuario=self.master, observacao="Conferido")
+        aprovar_competencia(comp_afcct, usuario=self.master)
+
+        invalidar_cache()
+        self.assertEqual(ler_estado_operacional(self.acomp).kpi("PE-01", None), pe01_antes + 1)
+        self.assertIn("KPI_PE-01", comp_afcct.resumo_integracao_automatica["ja_publicadas"])
+
+        # Devolve novamente, adiciona 2º projeto, reenvia e reaprova -> aplica SOMENTE delta (+1 -> total +2)
+        devolver_competencia(comp_afcct, usuario=self.master, justificativa="Faltou 2º projeto")
+        reg2 = self.criar_projeto_afcct(comp_afcct, "Projeto Delta 2", projeto_oficial=None)
+        submeter_competencia(comp_afcct, usuario=self.master, observacao="2º projeto incluído")
+        aprovar_competencia(comp_afcct, usuario=self.master)
+
+        invalidar_cache()
+        self.assertEqual(ler_estado_operacional(self.acomp).kpi("PE-01", None), pe01_antes + 2)
+        reg1.refresh_from_db()
+        reg2.refresh_from_db()
+        self.assertIsNotNone(reg1.projeto_oficial)
+        self.assertIsNotNone(reg2.projeto_oficial)
+        integ1.refresh_from_db()
+        self.assertEqual(integ1.status_execucao, "SUPERADA")
+        integ2 = IntegracaoSemestralOperacional.objects.get(
+            competencia_mensal=comp_afcct, tipo_alvo="KPI_PE-01", status_execucao="APLICADA"
+        )
+        self.assertEqual(integ2.incremento_calculado, D("2"))
+        self.assertEqual(integ2.lancamento_operacional.versao, 2)
+
+    def test_aprovacao_nao_bloqueia_quando_anterior_ao_corte_ou_sem_base_operacional(self):
+        # 1) Sem BaseOperacional confirmada: aprovação funciona normalmente
+        comp_sem_base = self.comp("AFCCT", date(2026, 11, 1))
+        self.criar_projeto_afcct(comp_sem_base, "Projeto Sem Base")
+        submeter_competencia(comp_sem_base, usuario=self.master)
+        aprovar_competencia(comp_sem_base, usuario=self.master)
+        comp_sem_base.refresh_from_db()
+        self.assertEqual(comp_sem_base.status_aprovacao, "APROVADO")
+
+        # 2) Com BaseOperacional (corte 09/2026), aprovar competência anterior (08/2026) não bloqueia
+        self.confirmar_base(corte=date(2026, 9, 1))
+        of_antes = ler_estado_operacional(self.acomp).total("OUTRASFONTES", "realizado")
+        comp_antiga = self.comp("FIN_QUIIN", date(2026, 8, 1))
+        self.criar_outras_fontes(comp_antiga, D("9000.00"), descricao="Competência anterior ao corte")
+        submeter_competencia(comp_antiga, usuario=self.master)
+        aprovar_competencia(comp_antiga, usuario=self.master)
+
+        comp_antiga.refresh_from_db()
+        self.assertEqual(comp_antiga.status_aprovacao, "APROVADO")
+        self.assertTrue(comp_antiga.resumo_integracao_automatica["avisos"])
+        invalidar_cache()
+        self.assertEqual(ler_estado_operacional(self.acomp).total("OUTRASFONTES", "realizado"), of_antes)
 
     def test_reaplicar_sobre_proposta_enviada_substitui_sem_erro_e_publica_dashboards(self):
         self.confirmar_base()
@@ -1108,147 +1299,154 @@ class FluxoAprovacao1CliqueEPortfolioFinanceiroTestes(IntegracaoSemestralBaseTes
         self.assertEqual(ler_estado_operacional(self.acomp).kpi("PE-01", None), pe01_antes + 2)
         self.assertTrue(AuditLog.objects.filter(acao="DEVOLVER_OPERACIONAL", usuario=self.master).exists())
 
-    def test_sincronizar_projeto_novo_para_portfolio_oficial_e_lancar_realizado_financeiro(self):
-        self.confirmar_base()
-        pdi_real_antes = ler_estado_operacional(self.acomp).total("PDI", "realizado")
-        pe01_antes = ler_estado_operacional(self.acomp).kpi("PE-01", None)
-        resumo_pdi_antes = ResumoFinanceiro.objects.get(
-            acompanhamento=self.acomp, origem="TAB. 1", pilar__codigo="PDI", ano__isnull=True
-        ).realizado
+    def test_aprovacao_automatica_reabre_periodo_fechado_publica_dashboards_e_preserva_historico(self):
+        self.confirmar_base(corte=date(2026, 9, 1))
+        at_real_antes = ler_estado_operacional(self.acomp).total("AT", "realizado")
 
-        # Usuário cadastra um NOVO projeto (sem selecionar projeto_oficial) com Valor Planejado = R$ 50.000,00
-        comp_afcct = self.aprovar_comp(self.comp("AFCCT"))
-        reg = self.criar_projeto_afcct(
-            comp_afcct,
-            "Novo Projeto Teste 2",
-            projeto_oficial=None,
-        )
-        reg.valor_total_planejado = D("50000.00")
-        reg.save(update_fields=["valor_total_planejado"])
-        # Também cria uma proposta PE-01 pendente ANTES de sincronizar, para garantir que o sync não invalida base.versao
-        integ_pe01 = aplicar_sugestao_operacional(
-            comp_afcct, "KPI_PE-01", self.master, modo="PROPOSTA", acompanhamento=self.acomp
-        )
+        # Fecha o período 11/2026 (mesmo cenário real do usuário)
+        self.periodo_nov.status = "FECHADO"
+        self.periodo_nov.save(update_fields=["status"])
 
-        # Página exibe o bloco de sincronização de novos projetos
+        comp_at = self.comp("AT", date(2026, 11, 1))
+        self.criar_atividade_at(comp_at, "Seminários QuIIN", "Valor da AT", D("99999.99"))
+        submeter_competencia(comp_at, usuario=self.master)
+
+        # Master aprova via HTTP -> reabre 11/2026 automaticamente e publica AT_REALIZADO
         self.client.force_login(self.master)
-        resp_antes = self.client.get(reverse("semestral:competencia_form", args=[comp_afcct.pk]))
-        self.assertEqual(resp_antes.status_code, 200)
-        self.assertContains(resp_antes, 'data-testid="bloco-projetos-sem-vinculo"')
-        self.assertContains(resp_antes, f'data-testid="btn-sincronizar-projeto-{reg.pk}"')
+        resp = self.client.post(reverse("semestral:aprovar_competencia", args=[comp_at.pk]))
+        self.assertEqual(resp.status_code, 302)
 
-        # RBAC: PontoFocal não pode sincronizar para o Portfólio Oficial
-        self.client.force_login(self.focal_pdi)
-        resp_forbidden = self.client.post(
-            reverse("semestral:sincronizar_projeto_oficial", args=[comp_afcct.pk, "afcct-2", reg.pk])
-        )
-        self.assertEqual(resp_forbidden.status_code, 403)
-
-        # Master sincroniza com 1 clique
-        self.client.force_login(self.master)
-        resp_sync = self.client.post(
-            reverse("semestral:sincronizar_projeto_oficial", args=[comp_afcct.pk, "afcct-2", reg.pk])
-        )
-        self.assertEqual(resp_sync.status_code, 302)
-
-        reg.refresh_from_db()
-        self.assertIsNotNone(reg.projeto_oficial)
-        proj = reg.projeto_oficial
-        self.assertEqual(proj.nome, "Novo Projeto Teste 2")
-        self.assertEqual(proj.pilar.codigo, "PDI")
-        self.assertTrue(proj.ativo)
-
-        # ProjetoFinanceiro criado em TAB. 2 com Orçado = 50.000,00 e Realizado inicial = 0,00 (Orçado != Realizado!)
-        pf = ProjetoFinanceiro.objects.get(acompanhamento=self.acomp, projeto=proj, origem="TAB. 2")
-        self.assertEqual(pf.orcado, D("50000.00"))
-        self.assertEqual(pf.realizado, D("0.00"))
-
-        # Indicador operacional registrado no snapshot da base com abertura 0.00
-        chave_proj = f"projeto:{proj.pk}:realizado"
-        self.assertTrue(
-            IndicadorOperacional.objects.filter(acompanhamento=self.acomp, chave=chave_proj, ativo=True).exists()
-        )
-        base = BaseOperacional.objects.get(acompanhamento=self.acomp)
-        self.assertEqual(base.snapshot["alvos"][chave_proj]["valor"], "0.00")
-
-        # Total Realizado de PDI NÃO muda apenas por cadastrar o orçamento planejado
-        invalidar_cache()
-        self.assertEqual(ler_estado_operacional(self.acomp).total("PDI", "realizado"), pdi_real_antes)
-
-        # Proposta PE-01 pendente (criada antes do sync) continua aprovável sem erro de versão!
-        aprovar_integracao_operacional(integ_pe01.pk, self.master)
-        invalidar_cache()
-        self.assertEqual(ler_estado_operacional(self.acomp).kpi("PE-01", None), pe01_antes + 1)
-
-        # Projeto já aparece em PDI (Físico) -> Entregáveis dos projetos E em PDI (Financeiro) -> tabela de projetos
-        resp_pdi_fis = self.client.get(reverse("core:pilar", args=[self.pilares["PDI"].pk]) + "?base=fis")
-        self.assertEqual(resp_pdi_fis.status_code, 200)
-        self.assertContains(resp_pdi_fis, "Novo Projeto Teste 2")
-
-        resp_pdi_fin = self.client.get(reverse("core:pilar", args=[self.pilares["PDI"].pk]) + "?base=fin")
-        self.assertEqual(resp_pdi_fin.status_code, 200)
-        self.assertContains(resp_pdi_fin, "Novo Projeto Teste 2")
-
-        # AuditLog registra a sincronização
+        self.periodo_nov.refresh_from_db()
+        self.assertEqual(self.periodo_nov.status, "REABERTO")
         self.assertTrue(
             AuditLog.objects.filter(
-                acao="SEMESTRAL_PROJETO_SINCRONIZADO_CATALOGO",
-                entidade="Projeto",
-                registro_id=str(proj.pk),
+                acao="REABRIR_PERIODO",
+                entidade="Periodo",
+                registro_id=str(self.periodo_nov.pk),
                 usuario=self.master,
             ).exists()
         )
 
-        # Idempotência: sincronizar novamente não duplica Projeto nem ProjetoFinanceiro
-        qtd_projs = Projeto.objects.filter(centro=self.acomp.centro, pilar=self.pilares["PDI"]).count()
-        qtd_pfs = ProjetoFinanceiro.objects.filter(acompanhamento=self.acomp, origem="TAB. 2").count()
-        sincronizar_projeto_para_catalogo_oficial(comp_afcct, "afcct-2", reg.pk, self.master, acompanhamento=self.acomp)
-        self.assertEqual(Projeto.objects.filter(centro=self.acomp.centro, pilar=self.pilares["PDI"]).count(), qtd_projs)
-        self.assertEqual(ProjetoFinanceiro.objects.filter(acompanhamento=self.acomp, origem="TAB. 2").count(), qtd_pfs)
-
-        # Agora a Ponte exibe o card financeiro PROJ:<uuid_hex> exigindo Realizado explícito (nunca copia Orçado!)
-        tipo_proj = f"PROJ:{proj.pk.hex}"
-        self.assertLessEqual(len(tipo_proj), 40)
-        pacote = calcular_sugestoes_competencia(comp_afcct, acompanhamento=self.acomp)
-        self.assertEqual(pacote["total_projetos_sem_vinculo"], 0)
-        sug_fin = next(s for s in pacote["sugestoes"] if s["tipo_alvo"] == tipo_proj)
-        self.assertTrue(sug_fin["eh_orcado_manual"])
-        self.assertEqual(sug_fin["valor_vigente"], D("0.00"))
-        self.assertEqual(sug_fin["orcado_referencia"], D("50000.00"))
-
-        with self.assertRaises(ValidationError):
-            aplicar_sugestao_operacional(
-                comp_afcct, tipo_proj, self.master, valor_alvo_final="", modo="DIRETO", acompanhamento=self.acomp
-            )
-
-        # Lança Realizado financeiro de R$ 12.500,00 em modo DIRETO -> atualiza PDI Financeiro e Visão Geral Financeiro
-        integ_fin = aplicar_sugestao_operacional(
-            comp_afcct,
-            tipo_proj,
-            self.master,
-            valor_alvo_final="12500,00",
-            modo="DIRETO",
-            justificativa="1ª medição executada do projeto",
-            acompanhamento=self.acomp,
-        )
-        self.assertEqual(integ_fin.lancamento_operacional.status, "APROVADO")
-
         invalidar_cache()
-        estado_final = ler_estado_operacional(self.acomp)
-        self.assertEqual(estado_final.valor(chave_proj), D("12500.00"))
-        self.assertEqual(estado_final.total("PDI", "realizado"), pdi_real_antes + D("12500.00"))
-
-        # ResumoFinanceiro importado continua preservado
         self.assertEqual(
-            ResumoFinanceiro.objects.get(
-                acompanhamento=self.acomp, origem="TAB. 1", pilar__codigo="PDI", ano__isnull=True
-            ).realizado,
-            resumo_pdi_antes,
+            ler_estado_operacional(self.acomp).total("AT", "realizado"),
+            at_real_antes + D("99999.99"),
+        )
+        self.assertTrue(
+            IntegracaoSemestralOperacional.objects.filter(
+                competencia_mensal=comp_at,
+                tipo_alvo="AT_REALIZADO",
+                status_execucao="APLICADA",
+                lancamento_operacional__status="APROVADO",
+            ).exists()
         )
 
-        # Exportação EMBRAPII v3.1 continua 100% íntegra
-        _nome, dados_xlsx = exportar_planilha_embrapii(self.ciclo_s2, "AFCCT")
-        template_path, _pattern = TEMPLATE_MAP["AFCCT"]
-        relatorio = validar_integridade_xlsx(template_path, dados_xlsx)
-        self.assertGreater(relatorio["sheets_checked"], 0)
-        self.assertGreater(relatorio["formulas_preserved"], 0)
+        # Competência anterior ao corte (08/2026 < 09/2026) NÃO deve reabrir período histórico fechado
+        periodo_ago = Periodo.objects.create(competencia=date(2026, 8, 1), status="FECHADO")
+        comp_antiga = self.comp("AT", date(2026, 8, 1))
+        self.criar_atividade_at(comp_antiga, "Atividade Histórica", "Valor da AT", D("1000.00"))
+        submeter_competencia(comp_antiga, usuario=self.master)
+        aprovar_competencia(comp_antiga, usuario=self.master)
+        periodo_ago.refresh_from_db()
+        self.assertEqual(periodo_ago.status, "FECHADO")
+
+    def test_ui_fallback_reabrir_periodo_fechado_em_aprovacao_lancamentos_e_semestral(self):
+        self.confirmar_base()
+        self.periodo_nov.status = "FECHADO"
+        self.periodo_nov.save(update_fields=["status"])
+
+        self.client.force_login(self.master)
+        # 1) Painel de aprovação exibe barra de reabertura para período fechado
+        url_board = reverse("entries:aprovacao", args=[self.periodo_nov.pk])
+        resp_board = self.client.get(url_board)
+        self.assertEqual(resp_board.status_code, 200)
+        self.assertContains(resp_board, 'data-testid="barra-reabrir-periodo"')
+        self.assertContains(resp_board, f'data-testid="btn-reabrir-periodo-{self.periodo_nov.pk}"')
+
+        # 2) Lançamentos exibe barra de reabertura para período fechado
+        url_form = reverse("entries:formulario", args=[self.periodo_nov.pk, self.pilares["AT"].pk])
+        resp_form = self.client.get(url_form)
+        self.assertEqual(resp_form.status_code, 200)
+        self.assertContains(resp_form, 'data-testid="barra-reabrir-periodo"')
+
+        # 3) Painel Semestral exibe controle de reabertura nos períodos do semestre
+        resp_sem = self.client.get(reverse("core:semestral") + "?ano=2026&semestre=2")
+        self.assertEqual(resp_sem.status_code, 200)
+        self.assertContains(resp_sem, f'data-testid="btn-semestral-reabrir-periodo-{self.periodo_nov.pk}"')
+
+        # 4) PontoFocal NÃO vê o botão de reabertura nem consegue executar POST periods:acao
+        self.client.force_login(self.focal_pdi)
+        resp_focal_form = self.client.get(
+            reverse("entries:formulario", args=[self.periodo_nov.pk, self.pilares["PDI"].pk])
+        )
+        self.assertEqual(resp_focal_form.status_code, 200)
+        self.assertNotContains(resp_focal_form, 'data-testid="barra-reabrir-periodo"')
+
+        resp_forbidden = self.client.post(
+            reverse("periods:acao", args=[self.periodo_nov.pk, "reabrir"]),
+            {"justificativa": "Tentativa focal", "next": url_board},
+        )
+        self.assertEqual(resp_forbidden.status_code, 403)
+
+        # 5) Master reabre via fallback HTTP POST e é redirecionado de volta ao painel
+        self.client.force_login(self.master)
+        resp_reabrir = self.client.post(
+            reverse("periods:acao", args=[self.periodo_nov.pk, "reabrir"]),
+            {"justificativa": "Reabertura manual via portal", "next": url_board},
+        )
+        self.assertEqual(resp_reabrir.status_code, 302)
+        self.assertEqual(resp_reabrir["Location"], url_board)
+        self.periodo_nov.refresh_from_db()
+        self.assertEqual(self.periodo_nov.status, "REABERTO")
+        self.assertTrue(
+            AuditLog.objects.filter(
+                acao="REABRIR_PERIODO",
+                entidade="Periodo",
+                registro_id=str(self.periodo_nov.pk),
+                justificativa="Reabertura manual via portal",
+            ).exists()
+        )
+
+        # 6) Com o período REABERTO, Master vê botão Fechar período em Aprovação, Lançamentos e Semestral
+        resp_board_open = self.client.get(url_board)
+        self.assertContains(resp_board_open, 'data-testid="barra-fechar-periodo"')
+        self.assertContains(resp_board_open, f'data-testid="btn-fechar-periodo-{self.periodo_nov.pk}"')
+
+        resp_form_open = self.client.get(url_form)
+        self.assertContains(resp_form_open, 'data-testid="barra-fechar-periodo"')
+
+        resp_sem_open = self.client.get(reverse("core:semestral") + "?ano=2026&semestre=2")
+        self.assertContains(resp_sem_open, f'data-testid="btn-semestral-fechar-periodo-{self.periodo_nov.pk}"')
+
+        # PontoFocal não vê barra-fechar-periodo nem consegue fechar via POST
+        self.client.force_login(self.focal_pdi)
+        resp_focal_open = self.client.get(
+            reverse("entries:formulario", args=[self.periodo_nov.pk, self.pilares["PDI"].pk])
+        )
+        self.assertNotContains(resp_focal_open, 'data-testid="barra-fechar-periodo"')
+        self.assertEqual(
+            self.client.post(
+                reverse("periods:acao", args=[self.periodo_nov.pk, "fechar"]),
+                {"next": url_board},
+            ).status_code,
+            403,
+        )
+
+        # Master fecha o período via portal e é redirecionado de volta com AuditLog registrado
+        self.client.force_login(self.master)
+        resp_fechar = self.client.post(
+            reverse("periods:acao", args=[self.periodo_nov.pk, "fechar"]),
+            {"next": url_board},
+        )
+        self.assertEqual(resp_fechar.status_code, 302)
+        self.assertEqual(resp_fechar["Location"], url_board)
+        self.periodo_nov.refresh_from_db()
+        self.assertEqual(self.periodo_nov.status, "FECHADO")
+        self.assertTrue(
+            AuditLog.objects.filter(
+                acao="FECHAR_PERIODO",
+                entidade="Periodo",
+                registro_id=str(self.periodo_nov.pk),
+                usuario=self.master,
+            ).exists()
+        )

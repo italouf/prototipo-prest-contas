@@ -2,7 +2,7 @@
 
 Implementa as 3 fases de integração mantendo governança, idempotência e auditabilidade:
 - Fase 1: Lista única de projetos oficiais (FINANCEIRO_GERAL <-> formulários semestrais).
-- Fase 2: Ponte assistida com 1 clique (competência semestral aprovada -> Base Operacional).
+- Fase 2: Integração automática na aprovação da competência semestral (-> Portfólio Oficial e Base Operacional).
 - Fase 3: Semáforo de coerência na conciliação (FINANCEIRO_GERAL / Base Operacional vs Semestral v3.1).
 """
 from __future__ import annotations
@@ -33,7 +33,7 @@ from apps.entries.models import (
     ProjetoFinanceiroFonte,
 )
 from apps.periods.models import Periodo
-from apps.periods.services import abrir_periodo
+from apps.periods.services import abrir_periodo, reabrir_periodo
 from apps.pillars.models import Pilar
 from apps.projects.models import Projeto
 from apps.projects.services import resolver_projeto_importado
@@ -1188,6 +1188,195 @@ def aplicar_sugestao_operacional(
     )
     invalidar_cache_operacional()
     return integracao
+
+
+def integrar_competencia_automaticamente(
+    comp: CompetenciaMensalPilar,
+    usuario,
+    acompanhamento: Optional[Acompanhamento] = None,
+) -> Dict[str, Any]:
+    """Executa automaticamente a integração após aprovação da competência semestral (saída de EM_ANALISE).
+
+    Etapas (idempotentes e não bloqueantes):
+    1. Sincroniza projetos novos (sem `projeto_oficial`) das abas AFCCT/FCRH/ACS ao Portfólio Oficial
+       (`Projeto` + `ProjetoFinanceiro` com `orcado = valor_total_planejado` e `realizado = R$ 0,00`,
+       preservando estritamente `Orçado != Realizado`) e registra seu indicador na Base Operacional.
+    2. Publica diretamente (`modo="DIRETO"`, `status="APROVADO"`) todos os indicadores físicos (PE-01..PE-09)
+       e financeiros consolidados (`OUTRASFONTES_REALIZADO`, `AT_CAPTADO`, `AT_REALIZADO`,
+       `OUTRASFONTES_REALIZADO_AT`) elegíveis na Base Operacional, atualizando os Dashboards imediatamente.
+    3. Em caso de devolução, edição e reaprovação da competência, aplica somente a diferença (delta) ou
+       ignora sem dupla contagem quando não houve alteração.
+    """
+    resumo: Dict[str, Any] = {
+        "projetos_sincronizados": [],
+        "publicadas": [],
+        "ja_publicadas": [],
+        "avisos": [],
+        "periodo_reaberto": "",
+    }
+    if comp.status_aprovacao != "APROVADO" or not eh_gestor(usuario):
+        return resumo
+
+    acomp = acompanhamento_vigente(acompanhamento)
+    if acomp is None:
+        return resumo
+
+    # 1. Sincroniza automaticamente novos projetos (AFCCT/FCRH/ACS) no Portfólio Oficial e Financeiro
+    _, projetos_novos = _coletar_candidatos_projetos_financeiros(comp)
+    for item in projetos_novos:
+        try:
+            with transaction.atomic():
+                resultado = sincronizar_projeto_para_catalogo_oficial(
+                    comp=comp,
+                    aba_slug=item["aba_slug"],
+                    reg_id=item["reg_id"],
+                    usuario=usuario,
+                    acompanhamento=acomp,
+                )
+                resumo["projetos_sincronizados"].append(resultado["projeto"].nome)
+        except (ValidationError, Pilar.DoesNotExist) as exc:
+            msg = "; ".join(exc.messages) if isinstance(exc, ValidationError) else str(exc)
+            resumo["avisos"].append(f"Projeto '{item.get('titulo', '')}': {msg}")
+
+    # 2. Verifica se a Base Operacional está habilitada e compatível com a competência
+    base = BaseOperacional.objects.filter(acompanhamento=acomp).first()
+    if base is None:
+        return resumo
+    if comp.competencia < base.competencia_corte:
+        resumo["avisos"].append(
+            f"Competência {comp.competencia_mm_aaaa} é anterior ao corte da Base Operacional "
+            f"({base.competencia_corte.strftime('%m/%Y')}); Dashboards mantidos sem alteração."
+        )
+        return resumo
+
+    # 3. Publica automaticamente todos os indicadores determinísticos (pula PROJ:<uuid_hex> orçado manual)
+    pacote = calcular_sugestoes_competencia(comp, acompanhamento=acomp)
+
+    precisa_escrever_periodo = False
+    for s in pacote["sugestoes"]:
+        if s.get("eh_orcado_manual") or not s["disponivel"]:
+            continue
+        if not s["ja_integrado"]:
+            precisa_escrever_periodo = True
+            break
+        anterior = s["integracao"]
+        lanc_ant = anterior.lancamento_operacional
+        if lanc_ant.status != "APROVADO" or (s["incremento"] - anterior.incremento_calculado) != ZERO:
+            precisa_escrever_periodo = True
+            break
+
+    if precisa_escrever_periodo:
+        periodo_alvo = Periodo.objects.filter(competencia=comp.competencia).first()
+        if periodo_alvo is not None and not periodo_alvo.permite_edicao:
+            try:
+                with transaction.atomic():
+                    if periodo_alvo.status == "PLANEJADO":
+                        abrir_periodo(periodo_alvo, usuario)
+                    elif periodo_alvo.status == "FECHADO":
+                        reabrir_periodo(
+                            periodo_alvo,
+                            usuario,
+                            (
+                                f"Reabertura automática na aprovação da prestação semestral "
+                                f"{comp.configuracao_pilar.codigo} ({comp.competencia_mm_aaaa}) "
+                                f"para publicação nos Dashboards."
+                            ),
+                        )
+                        resumo["periodo_reaberto"] = comp.competencia_mm_aaaa
+            except ValidationError as exc:
+                resumo["avisos"].append(
+                    f"Período {comp.competencia_mm_aaaa}: {'; '.join(exc.messages)}"
+                )
+
+    for s in pacote["sugestoes"]:
+        if s.get("eh_orcado_manual"):
+            continue
+        tipo_alvo = s["tipo_alvo"]
+        if not s["disponivel"]:
+            motivo = s.get("motivo_indisponivel") or "Alvo indisponível na Base Operacional."
+            aviso = f"{tipo_alvo}: {motivo}"
+            if aviso not in resumo["avisos"]:
+                resumo["avisos"].append(aviso)
+            continue
+
+        try:
+            with transaction.atomic():
+                if not s["ja_integrado"]:
+                    integ = aplicar_sugestao_operacional(
+                        comp=comp,
+                        tipo_alvo=tipo_alvo,
+                        usuario=usuario,
+                        modo="DIRETO",
+                        justificativa="Integração automática após aprovação da competência semestral.",
+                        acompanhamento=acomp,
+                    )
+                    integ.lancamento_operacional.origem = "Integração Semestral (Automática)"
+                    integ.lancamento_operacional.save(update_fields=["origem"])
+                    resumo["publicadas"].append(tipo_alvo)
+                else:
+                    anterior = s["integracao"]
+                    lanc_ant = anterior.lancamento_operacional
+                    if lanc_ant.status == "APROVADO":
+                        delta_diff = s["incremento"] - anterior.incremento_calculado
+                        if delta_diff == ZERO:
+                            resumo["ja_publicadas"].append(tipo_alvo)
+                        else:
+                            valor_atual = s["valor_vigente"] if s["valor_vigente"] is not None else ZERO
+                            novo_total = valor_atual + delta_diff
+                            if novo_total < ZERO:
+                                novo_total = ZERO
+                            if s["tipo"] == "MON":
+                                valor_str = f"{novo_total.quantize(Decimal('0.01')):.2f}"
+                            else:
+                                valor_str = str(int(novo_total.quantize(Decimal("1"))))
+                            integ = aplicar_sugestao_operacional(
+                                comp=comp,
+                                tipo_alvo=tipo_alvo,
+                                usuario=usuario,
+                                valor_alvo_final=valor_str,
+                                modo="DIRETO",
+                                justificativa="Reconciliação automática após reaprovação da competência semestral.",
+                                acompanhamento=acomp,
+                                reaplicar=True,
+                            )
+                            integ.lancamento_operacional.origem = "Integração Semestral (Automática)"
+                            integ.lancamento_operacional.save(update_fields=["origem"])
+                            resumo["publicadas"].append(tipo_alvo)
+                    elif lanc_ant.status == "ENVIADO":
+                        if s["incremento"] == anterior.incremento_calculado:
+                            integ = aprovar_integracao_operacional(anterior.pk, usuario)
+                        else:
+                            integ = aplicar_sugestao_operacional(
+                                comp=comp,
+                                tipo_alvo=tipo_alvo,
+                                usuario=usuario,
+                                modo="DIRETO",
+                                justificativa="Integração automática após aprovação da competência semestral.",
+                                acompanhamento=acomp,
+                                reaplicar=True,
+                            )
+                        integ.lancamento_operacional.origem = "Integração Semestral (Automática)"
+                        integ.lancamento_operacional.save(update_fields=["origem"])
+                        resumo["publicadas"].append(tipo_alvo)
+                    else:
+                        integ = aplicar_sugestao_operacional(
+                            comp=comp,
+                            tipo_alvo=tipo_alvo,
+                            usuario=usuario,
+                            modo="DIRETO",
+                            justificativa="Integração automática após aprovação da competência semestral.",
+                            acompanhamento=acomp,
+                            reaplicar=True,
+                        )
+                        integ.lancamento_operacional.origem = "Integração Semestral (Automática)"
+                        integ.lancamento_operacional.save(update_fields=["origem"])
+                        resumo["publicadas"].append(tipo_alvo)
+        except ValidationError as exc:
+            resumo["avisos"].append(f"{tipo_alvo}: {'; '.join(exc.messages)}")
+
+    if resumo["projetos_sincronizados"] or resumo["publicadas"]:
+        invalidar_cache_operacional()
+    return resumo
 
 
 # ---------------------------------------------------------------------------

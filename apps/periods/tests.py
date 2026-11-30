@@ -4,6 +4,7 @@ from datetime import date
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.test import TestCase
+from django.urls import reverse
 
 from apps.accounts.models import User
 from apps.audit.models import AuditLog
@@ -46,3 +47,22 @@ class PeriodoTestes(TestCase):
         abrir_periodo(periodo, self.erica)
         fechar_periodo(periodo, self.erica)
         self.assertTrue(AuditLog.objects.filter(acao="FECHAR_PERIODO", registro_id=str(periodo.pk)).exists())
+
+    def test_acao_periodo_exige_post_e_redireciona_com_seguranca(self):
+        periodo = Periodo.objects.create(competencia=date(2026, 6, 1))
+        abrir_periodo(periodo, self.erica)
+        fechar_periodo(periodo, self.erica)
+        self.client.force_login(self.erica)
+
+        resp_get = self.client.get(reverse("periods:acao", args=[periodo.pk, "reabrir"]))
+        self.assertEqual(resp_get.status_code, 405)
+
+        # Bloqueia open redirect externo em next
+        resp_post = self.client.post(
+            reverse("periods:acao", args=[periodo.pk, "reabrir"]),
+            {"justificativa": "Teste seguro", "next": "https://evil.example/"},
+        )
+        self.assertEqual(resp_post.status_code, 302)
+        self.assertEqual(resp_post["Location"], reverse("core:dashboard"))
+        periodo.refresh_from_db()
+        self.assertEqual(periodo.status, "REABERTO")

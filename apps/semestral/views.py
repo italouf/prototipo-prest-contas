@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse
@@ -37,17 +37,14 @@ from .forms import (
     build_tab_record_form,
 )
 from .integracao import (
-    aplicar_sugestao_operacional,
-    aprovar_integracao_operacional,
     calcular_semaforo_coerencia,
-    calcular_sugestoes_competencia,
     listar_projetos_oficiais_para_pilar,
-    sincronizar_projeto_para_catalogo_oficial,
 )
 from .models import (
     CicloSemestral,
     CompetenciaMensalPilar,
     ConfiguracaoPilarSemestral,
+    IntegracaoSemestralOperacional,
     LogNotificacaoSLA,
 )
 from .registry import (
@@ -299,24 +296,12 @@ def listar_aprovacoes_semestrais_por_competencia(
         inspecionar_url = reverse("semestral:competencia_form", args=[comp.pk])
         if resumo["primeira_aba_com_dados"]:
             inspecionar_url = f"{inspecionar_url}?aba={resumo['primeira_aba_com_dados']}"
-        sugestoes_pendentes = 0
-        ponte_url = ""
-        if comp.status_aprovacao == "APROVADO" and not comp.arquivado_painel and resumo["total_registros"] > 0:
-            pacote_ponte = calcular_sugestoes_competencia(comp)
-            sugestoes_pendentes = (
-                pacote_ponte["total_pendentes"]
-                + pacote_ponte.get("total_aguardando_aprovacao", 0)
-            )
-            if pacote_ponte["sugestoes"] or pacote_ponte.get("projetos_novos_sem_vinculo"):
-                ponte_url = f"{reverse('semestral:competencia_form', args=[comp.pk])}#ponte-operacional"
         entry = {
             "comp": comp,
             "cfg": comp.configuracao_pilar,
             "total_registros": resumo["total_registros"],
             "resumo_abas": resumo["resumo_abas"],
             "inspecionar_url": inspecionar_url,
-            "ponte_url": ponte_url,
-            "sugestoes_pendentes": sugestoes_pendentes,
             "mesma_competencia_painel": competencia_date is None or comp.competencia == competencia_date,
         }
         if comp.status_aprovacao == "APROVADO" and comp.arquivado_painel:
@@ -658,10 +643,14 @@ def competencia_form(request, pk: int):
         if spec.portfolio_pilar_codigo
         else []
     )
-    ponte_operacional = (
-        calcular_sugestoes_competencia(comp)
-        if (gestor and comp.status_aprovacao == "APROVADO")
-        else None
+    qtd_integracoes_publicadas = (
+        IntegracaoSemestralOperacional.objects.filter(
+            competencia_mensal=comp,
+            status_execucao="APLICADA",
+            lancamento_operacional__status="APROVADO",
+        ).count()
+        if comp.status_aprovacao == "APROVADO"
+        else 0
     )
     logs_comp = comp.logs_sla.order_by("-enviado_em", "-id")[:10]
     periodo_aprovacao = (
@@ -689,116 +678,12 @@ def competencia_form(request, pk: int):
             "linhas_tabela": linhas_tabela,
             "sugestoes_projetos": sugestoes_projetos,
             "projetos_oficiais": projetos_oficiais,
-            "ponte_operacional": ponte_operacional,
+            "qtd_integracoes_publicadas": qtd_integracoes_publicadas,
             "submissao_form": SubmissaoCompetenciaForm(),
             "logs_comp": logs_comp,
             "link_direto": request.build_absolute_uri(gerar_link_direto(comp, aba_codigo=spec.slug)),
         },
     )
-
-
-@login_required
-@require_POST
-def integrar_operacional_view(request, pk: int):
-    """Ponte assistida com 1 clique (Fase 2): gera ou publica LancamentoOperacional a partir do Semestral."""
-    if not eh_gestor(request.user):
-        return sem_permissao(request)
-    comp = get_object_or_404(
-        CompetenciaMensalPilar.objects.select_related("ciclo", "configuracao_pilar"),
-        pk=pk,
-    )
-    tipo_alvo = (request.POST.get("tipo_alvo") or "").strip()
-    valor_alvo_final = (request.POST.get("valor_alvo_final") or "").strip()
-    modo = (request.POST.get("modo") or "PROPOSTA").strip().upper()
-    justificativa = (request.POST.get("justificativa") or "").strip()
-    reaplicar = request.POST.get("reaplicar") == "1"
-
-    fallback_url = f"{reverse('semestral:competencia_form', args=[comp.pk])}#ponte-operacional"
-    try:
-        integracao = aplicar_sugestao_operacional(
-            comp=comp,
-            tipo_alvo=tipo_alvo,
-            usuario=request.user,
-            valor_alvo_final=valor_alvo_final or None,
-            modo=modo,
-            justificativa=justificativa,
-            reaplicar=reaplicar,
-        )
-        if modo == "DIRETO":
-            messages.success(
-                request,
-                f"Integração aplicada e publicada diretamente nos Dashboards ({integracao.tipo_alvo}). "
-                f"Lançamento operacional registrado e auditado.",
-            )
-        else:
-            messages.success(
-                request,
-                f"Proposta operacional enviada para o Painel de aprovação ({integracao.tipo_alvo}). "
-                f"Os Dashboards serão atualizados assim que a proposta for aprovada.",
-            )
-    except PermissionDenied:
-        return sem_permissao(request)
-    except ValidationError as exc:
-        messages.error(request, "; ".join(exc.messages))
-    return redirect(_safe_next_url(request, fallback_url))
-
-
-@login_required
-@require_POST
-def aprovar_integracao_operacional_view(request, integracao_pk: int):
-    """Aprova em 1 clique uma proposta operacional da Ponte Semestral e publica nos Dashboards."""
-    if not eh_gestor(request.user):
-        return sem_permissao(request)
-    from .models import IntegracaoSemestralOperacional
-
-    integ_ref = get_object_or_404(
-        IntegracaoSemestralOperacional.objects.select_related("competencia_mensal"),
-        pk=integracao_pk,
-    )
-    fallback_url = f"{reverse('semestral:competencia_form', args=[integ_ref.competencia_mensal_id])}#ponte-operacional"
-    try:
-        integ = aprovar_integracao_operacional(integracao_pk, request.user)
-        messages.success(
-            request,
-            f"Proposta operacional aprovada e publicada nos Dashboards ({integ.tipo_alvo}).",
-        )
-    except PermissionDenied:
-        return sem_permissao(request)
-    except ValidationError as exc:
-        messages.error(request, "; ".join(exc.messages))
-    return redirect(_safe_next_url(request, fallback_url))
-
-
-@login_required
-@require_POST
-def sincronizar_projeto_oficial_view(request, pk: int, aba: str, reg_id: int):
-    """Promove projeto novo do Semestral aprovado ao Portfólio Oficial (Entregáveis + Financeiro + Base)."""
-    if not eh_gestor(request.user):
-        return sem_permissao(request)
-    comp = get_object_or_404(
-        CompetenciaMensalPilar.objects.select_related("ciclo", "configuracao_pilar"),
-        pk=pk,
-    )
-    fallback_url = f"{reverse('semestral:competencia_form', args=[comp.pk])}?aba={aba}#ponte-operacional"
-    try:
-        resultado = sincronizar_projeto_para_catalogo_oficial(
-            comp=comp,
-            aba_slug=aba,
-            reg_id=reg_id,
-            usuario=request.user,
-        )
-        proj = resultado["projeto"]
-        messages.success(
-            request,
-            f"Projeto '{proj.nome}' cadastrado no Portfólio Oficial e na tabela financeira do pilar "
-            f"(com Realizado inicial R$ 0,00). Ele já aparece em Entregáveis dos projetos e está pronto "
-            f"para receber lançamentos financeiros de Realizado.",
-        )
-    except PermissionDenied:
-        return sem_permissao(request)
-    except ValidationError as exc:
-        messages.error(request, "; ".join(exc.messages))
-    return redirect(_safe_next_url(request, fallback_url))
 
 
 @login_required
@@ -872,10 +757,24 @@ def aprovar_competencia_view(request, pk: int):
     comentario = (request.POST.get("comentario") or "").strip()
     try:
         aprovar_competencia(comp, usuario=request.user, comentario=comentario, base_url=base_url)
+        resumo = getattr(comp, "resumo_integracao_automatica", None) or {}
+        detalhes = []
+        qtd_projs = len(resumo.get("projetos_sincronizados") or [])
+        qtd_pubs = len(resumo.get("publicadas") or [])
+        periodo_reaberto = resumo.get("periodo_reaberto") or ""
+        if periodo_reaberto:
+            detalhes.append(f"período {periodo_reaberto} reaberto automaticamente")
+        if qtd_projs:
+            detalhes.append(f"{qtd_projs} projeto(s) cadastrado(s) no Portfólio Oficial e Financeiro")
+        if qtd_pubs:
+            detalhes.append(f"{qtd_pubs} indicador(es) publicado(s) automaticamente nos Dashboards")
+        complemento = f" Integração automática concluída: {'; '.join(detalhes)}." if detalhes else ""
         messages.success(
             request,
-            f"Competência {comp.competencia_mm_aaaa} ({comp.configuracao_pilar.codigo}) aprovada pela Coordenação.",
+            f"Competência {comp.competencia_mm_aaaa} ({comp.configuracao_pilar.codigo}) aprovada pela Coordenação.{complemento}",
         )
+        for aviso in resumo.get("avisos") or []:
+            messages.info(request, f"Integração automática ({comp.configuracao_pilar.codigo}): {aviso}")
     except ValidationError as exc:
         messages.error(request, "; ".join(exc.messages))
     return redirect(_safe_next_url(request, _painel_aprovacao_padrao_url()))

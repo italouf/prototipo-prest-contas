@@ -454,6 +454,10 @@ def aprovar_competencia(
             justificativa=comentario_limpo or f"Aprovação da coleta semestral {competencia.competencia_mm_aaaa} ({cfg.codigo}).",
             origem="Portal",
         )
+        from .integracao import integrar_competencia_automaticamente
+
+        resumo_integracao = integrar_competencia_automaticamente(competencia, usuario)
+        competencia.resumo_integracao_automatica = resumo_integracao
 
     EmailMessage(
         subject=assunto,

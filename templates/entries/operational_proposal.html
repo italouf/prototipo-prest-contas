@@ -2,6 +2,20 @@
 {% block title %}Lançar resultado · SIG QuIIN{% endblock %}
 {% block feature_content %}
 <p class="feature-crumb">Operação / Lançamentos / {{ periodo.competencia|date:'m/Y' }}</p><h1>{{ indicador.nome }}</h1><p class="feature-description">{{ indicador.pilar.nome }} · {{ indicador.get_base_display }} · {{ acompanhamento }}</p>
+{% if gestor and periodo.status == 'FECHADO' %}
+<div class="feature-notice" data-testid="barra-reabrir-periodo-proposta" style="border-color:#d97706; background:#fffbeb; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+  <div style="font-size:13px;">
+    <strong>Período {{ periodo.competencia|date:'m/Y' }} fechado:</strong>
+    reabra o período com justificativa para liberar a edição deste indicador.
+  </div>
+  <form method="post" action="{% url 'periods:acao' periodo.pk 'reabrir' %}" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0;">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <input type="text" name="justificativa" required placeholder="Justificativa da reabertura..." aria-label="Justificativa da reabertura" style="padding:6px 10px; border:1px solid var(--fp-border,#dce1ed); border-radius:6px; font-size:12px; min-width:230px; background:#fff;">
+    <button type="submit" class="feature-button primary" data-testid="btn-reabrir-periodo-proposta-{{ periodo.pk }}">Reabrir período {{ periodo.competencia|date:'m/Y' }}</button>
+  </form>
+</div>
+{% endif %}
 <section class="feature-panel"><form method="post" class="feature-form" hx-boost="false">{% csrf_token %}<p><strong>Acumulado vigente:</strong> {{ vigente }}</p>
 <div class="feature-fields"><div><label for="op-value">Novo acumulado do ciclo · {{ indicador.unidade }}</label><input id="op-value" name="valor" value="{{ valor }}" inputmode="decimal" required {% if bloqueado %}disabled{% endif %}></div><div class="wide"><label for="op-comment">Comentário / justificativa de correção</label><textarea id="op-comment" name="comentario" rows="4" {% if bloqueado %}disabled{% endif %}>{{ comentario }}</textarea></div></div>
 <p class="feature-muted">Não some novamente o valor vigente. Informe o total acumulado até esta competência. Reduções e ajustes diretos exigem justificativa.</p>

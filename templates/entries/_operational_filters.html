@@ -5,3 +5,41 @@
   <div><label for="op-pillar">Pilar</label><select id="op-pillar" name="pilar">{% if not pilar %}<option value="">Todos</option>{% endif %}{% for p in pilares_operacao %}<option value="{{ p.pk }}" {% if filtro_pilar == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.nome }}</option>{% endfor %}</select></div>
   <div><label for="op-search">Buscar projeto ou indicador</label><input id="op-search" name="q" value="{{ busca }}" type="search"></div><button class="feature-button">Filtrar</button>
 </form>
+{% if gestor and periodo and periodo.status == 'FECHADO' %}
+<div class="feature-notice" data-testid="barra-reabrir-periodo" style="border-color:#d97706; background:#fffbeb; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+  <div style="font-size:13px;">
+    <strong>Período {{ periodo.competencia|date:'m/Y' }} fechado:</strong>
+    lançamentos operacionais nesta competência estão bloqueados até que o período seja reaberto com justificativa.
+  </div>
+  <form method="post" action="{% url 'periods:acao' periodo.pk 'reabrir' %}" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0;">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <input type="text" name="justificativa" required placeholder="Justificativa da reabertura..." aria-label="Justificativa da reabertura" style="padding:6px 10px; border:1px solid var(--fp-border,#dce1ed); border-radius:6px; font-size:12px; min-width:230px; background:#fff;">
+    <button type="submit" class="feature-button primary" data-testid="btn-reabrir-periodo-{{ periodo.pk }}">Reabrir período {{ periodo.competencia|date:'m/Y' }}</button>
+  </form>
+</div>
+{% elif gestor and periodo and periodo.status == 'PLANEJADO' %}
+<div class="feature-notice" data-testid="barra-abrir-periodo" style="border-color:#2563eb; background:#eff6ff; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+  <div style="font-size:13px;">
+    <strong>Período {{ periodo.competencia|date:'m/Y' }} planejado:</strong>
+    abra o período para habilitar lançamentos operacionais nesta competência.
+  </div>
+  <form method="post" action="{% url 'periods:acao' periodo.pk 'abrir' %}" style="margin:0;">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="feature-button primary" data-testid="btn-abrir-periodo-{{ periodo.pk }}">Abrir período {{ periodo.competencia|date:'m/Y' }}</button>
+  </form>
+</div>
+{% elif gestor and periodo and periodo.permite_edicao %}
+<div class="feature-notice" data-testid="barra-fechar-periodo" style="border-color:var(--fp-border,#dce1ed); background:#f8fafc; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+  <div style="font-size:13px;">
+    <strong>Período {{ periodo.competencia|date:'m/Y' }} ({{ periodo.get_status_display|lower }}):</strong>
+    lançamentos operacionais habilitados nesta competência.
+  </div>
+  <form method="post" action="{% url 'periods:acao' periodo.pk 'fechar' %}" style="margin:0;" onsubmit="return confirm('Fechar o período {{ periodo.competencia|date:'m/Y' }} gera o snapshot e bloqueia novos lançamentos manuais. Confirma?');">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="feature-button" data-testid="btn-fechar-periodo-{{ periodo.pk }}">Fechar período {{ periodo.competencia|date:'m/Y' }}</button>
+  </form>
+</div>
+{% endif %}
