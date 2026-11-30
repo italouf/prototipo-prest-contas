@@ -1,9 +1,9 @@
 {% load core_extras l10n %}
 <c-vars painel="" />
 <div class="overview-table-scroll pillar-project-scroll" tabindex="0" role="region" aria-label="Projetos {{ painel.nome_curto }}, tabela com rolagem">
-  <table class="overview-table pillar-project-table pillar-project-table-revised" data-testid="{{ painel.tabela_projetos_financeiros.nome }}">
+  <table class="overview-table pillar-project-table pillar-project-table-revised" data-testid="{{ painel.tabela_projetos_financeiros.nome }}"{% if painel.largura_tabela_projetos %} style="width:{{ painel.largura_tabela_projetos }}px;min-width:{{ painel.largura_tabela_projetos }}px"{% endif %}>
     <caption>Projetos · {{ painel.nome_curto }} <small>em R$</small></caption>
-    <colgroup><col style="width:105px"><col style="width:220px"><col style="width:210px"><col style="width:140px"><col style="width:140px"><col style="width:120px"><col style="width:130px"><col style="width:145px"><col style="width:145px"><col style="width:95px"><col style="width:145px"><col style="width:150px"><col style="width:150px"><col style="width:160px"><col style="width:150px"></colgroup>
+    <colgroup><col style="width:105px"><col style="width:220px"><col style="width:{{ painel.largura_status|default:135 }}px"><col style="width:110px"><col style="width:120px"><col style="width:105px"><col style="width:110px"><col style="width:140px"><col style="width:140px"><col style="width:95px"><col style="width:145px"><col style="width:145px"><col style="width:145px"><col style="width:155px"><col style="width:145px"></colgroup>
     <thead><tr>
       <th scope="col">Cód. EMBRAPII</th><th scope="col">Projeto</th><th scope="col">Status</th>
       <th scope="col">Assinatura da síntese</th><th scope="col">Final previsto na síntese</th><th scope="col">Data do kick-off</th><th scope="col">Final previsto real</th>

@@ -141,7 +141,14 @@ def _projetos(pp):
     pct = taxa(total["realizado"], total["orcado"])
     total.update(total=True, nome="Total geral" if pp["codigo"] == "PDI" else "Total geral · atual" if pp["codigo"] == "FORMACAO" else "Total",
                  pct_rotulo=taxa_texto(pct, 1), **progresso(pct))
-    pp.update(grupos_projetos=presentes, total_projetos=total)
+    maior_status = max((len((r.get("status") or "").strip()) for r in registros), default=0)
+    largura_status = 136 if maior_status > 18 else 110
+    pp.update(
+        grupos_projetos=presentes,
+        total_projetos=total,
+        largura_status=largura_status,
+        largura_tabela_projetos=1880 + largura_status,
+    )
 
 
 

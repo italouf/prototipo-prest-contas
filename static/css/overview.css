@@ -1256,8 +1256,15 @@ body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-title 
 }
 
 .pillar-project-table thead th:nth-child(3),
-.pillar-project-table td:nth-child(3) {
+.pillar-project-table td:nth-child(3),
+.pillar-project-table-revised td:nth-child(3) {
   text-align: left;
+  min-width: 0;
+  max-width: none;
+}
+
+.pillar-project-table .pillar-project-status {
+  max-width: 100%;
 }
 
 .pillar-project-table-revised thead th:nth-child(11),
@@ -1271,8 +1278,8 @@ body:has(.overview-dashboard) [data-testid="app-footer"] .overview-footer-title 
 }
 
 .pillar-project-table-revised {
-  min-width: 2305px;
-  width: 2305px;
+  min-width: 2016px;
+  width: 2016px;
 }
 
 /* Tabelas financeiras de Infraestrutura: cabeçalhos alinhados exatamente aos valores. */
