@@ -5,14 +5,14 @@ Atualizado em: 2026-11-30
 
 | Tarefa | Loop | Tentativas | Status | Evidência (comando → resultado) | Commit |
 |---|---|---|---|---|---|
-| L0-T1 docs SDD | 1 | 1/3 | ✅ | `docs/SPEC_BI_SGC.md`, `PLAN`, `TASKS`, `STATE`, `specs/bi-sgc.md` | pendente |
-| L1-T1 client | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_client` → 19 passed | pendente |
-| L2-T1 models/sync | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_sync` → 12 passed | pendente |
-| L3-T1 metrics/views | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_metrics apps.sgc.tests_views` → 17 + 25 passed | pendente |
-| L3-T2 comandos | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_commands` → 9 passed; `tests_admin` → 3 passed | pendente |
-| L4-T1 UI/sidebar | 1 | 1/3 | ✅ | `manage.py test apps.sgc` → 85 passed; item da sidebar testado | pendente |
-| L5-T1 E2E/axe | 1 | 1/3 | ✅ | `npx playwright test --config=playwright.sgc.config.ts` → 4 passed; axe carregado/vazio 0 critical/serious | pendente |
-| L5-T2 auditoria | 1 | 1/3 | ✅ | `manage.py auditar_bi_sgc` → exit 0 (24 chamados, 0 divergências) | pendente |
+| L0-T1 docs SDD | 1 | 1/3 | ✅ | `docs/SPEC_BI_SGC.md`, `PLAN`, `TASKS`, `STATE`, `specs/bi-sgc.md` | 4ba6b58 |
+| L1-T1 client | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_client` → 19 passed | 4ba6b58 |
+| L2-T1 models/sync | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_sync` → 12 passed | 4ba6b58 |
+| L3-T1 metrics/views | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_metrics apps.sgc.tests_views` → 17 + 25 passed | 4ba6b58 |
+| L3-T2 comandos | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_commands` → 9 passed; `tests_admin` → 3 passed | 4ba6b58 |
+| L4-T1 UI/sidebar | 1 | 1/3 | ✅ | `manage.py test apps.sgc` → 85 passed; item da sidebar testado | 4ba6b58 |
+| L5-T1 E2E/axe | 1 | 1/3 | ✅ | `npx playwright test --config=playwright.sgc.config.ts` → 4 passed; axe carregado/vazio 0 critical/serious | 4ba6b58 |
+| L5-T2 auditoria | 1 | 1/3 | ✅ | `manage.py auditar_bi_sgc` → exit 0 (24 chamados, 0 divergências) | 4ba6b58 |
 | L6-T1 deploy | — | 0/3 | ⏳ | env vars no README/.env.example/render.yaml; smoke real pendente | — |
 
 **Verificações executadas**
