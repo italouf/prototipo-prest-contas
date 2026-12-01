@@ -27,3 +27,31 @@
   planner/generator/healer). Os agentes não estavam expostos nesta sessão;
   os testes E2E foram escritos em `tests/e2e/` e executados via
   `npx playwright test` (8 testes verdes).
+
+## LOOP BI-SGC — Chamados SGC no SIG QuIIN (2026-11-30)
+
+| Loop | Objetivo | Status | Critérios de saída |
+|---|---|---|---|
+| BI-L0 | SPEC, PLAN, TASKS, STATE e plano de teste | ✅ | Contrato canônico e ACs documentados; G0 humano pendente |
+| BI-L1 | Cliente SGC (auth, retry, paginação) | ✅ | `tests_client` 19 verdes; sem rede nos testes |
+| BI-L2 | Ingestão, models, migration e comandos | ✅ | `tests_sync` 12 verdes; seed 2× idempotente |
+| BI-L3 | Métricas, views, RBAC, CSV e auditoria | ✅ | `tests_metrics` 17 + `tests_views` 25 + `tests_commands` 9 + `tests_admin` 3 |
+| BI-L4 | Painel, Chart.js, HTMX, drawer e sidebar | ✅ | `apps.sgc` 85 verdes; item oculto sem permissão |
+| BI-L5 | `auditar_bi_sgc`, regressão e E2E/axe | ✅ | Comando exit 0; Playwright 4/4; axe 0 serious |
+| BI-L6 | Env vars, cron e smoke de produção | ⏳ | Smoke com dados reais |
+
+**Evidências (2026-11-30):**
+
+- `manage.py test apps.sgc` → 85 testes, OK.
+- `manage.py auditar_bi_sgc` → exit 0 (24 chamados fictícios, 0 divergências).
+- `manage.py seed_sgc_demo` 2× → 24 criados/0 atualizados; 0 criados/24
+  atualizados.
+- `npx playwright test --config=playwright.sgc.config.ts` → 4 testes, OK;
+  axe sem violações critical/serious nos estados carregado e vazio.
+- `manage.py tailwind build --force` → falhou por `ERR_DLOPEN_FAILED`
+  (lightningcss nativo); templates restringidos ao CSS já compilado.
+- `apps.core.tests_navegacao` → 3 falhas e 1 erro pré-existentes no HEAD,
+  sem relação com o grupo “Painéis”.
+
+O S0 permanece bloqueado por ausência das credenciais GTI; nenhuma chamada real
+à API foi feita.

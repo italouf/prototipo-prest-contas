@@ -82,6 +82,21 @@ def pode_ver_auditoria(usuario):
     return eh_gestor(usuario) or eh_auditor(usuario)
 
 
+def pode_ver_bi_sgc(usuario):
+    """Leitura do BI de chamados SGC: gestão, liderança e auditoria."""
+    return eh_gestor(usuario) or eh_lideranca(usuario) or eh_auditor(usuario)
+
+
+def pode_sincronizar_bi_sgc(usuario):
+    """Atualização manual da base SGC é exclusiva de Master/Admin."""
+    return eh_gestor(usuario)
+
+
+def pode_ver_pii_bi_sgc(usuario):
+    """E-mails de solicitante/PO/técnico são expostos apenas à gestão."""
+    return eh_gestor(usuario)
+
+
 def pode_editar_mensal_embrapii(usuario):
     """Edição, input e sincronização do Acompanhamento Mensal EMBRAPII são exclusivos de Master/Admin."""
     return eh_gestor(usuario)

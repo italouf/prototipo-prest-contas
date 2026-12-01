@@ -16,6 +16,7 @@ def nav(request):
         pode_importar_financeiro,
         pode_lancar,
         pode_ver_auditoria,
+        pode_ver_bi_sgc,
     )
 
     pilares = pilares_visiveis(request.user)
@@ -88,6 +89,7 @@ def nav(request):
         "pode_gerenciar_periodos": pode_gerenciar_periodos(request.user),
         "pode_importar_financeiro": pode_importar_financeiro(request.user),
         "pode_ver_auditoria": pode_ver_auditoria(request.user),
+        "pode_ver_bi_sgc": pode_ver_bi_sgc(request.user),
         "pilares_nav": pilares,
         "pilares_grupo": pilares_grupo,
         "periodo_aberto_nav": periodo_aberto,

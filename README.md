@@ -77,6 +77,7 @@ O projeto não usa Docker, PM2, Nginx, Redis, Celery ou filas. O processo web é
 | `/entregaveis-at/gerenciar/` | Produtos e materiais da AT. |
 | `/materiais/` | Biblioteca de materiais. |
 | `/auditoria/` | Trilha de auditoria. |
+| `/bi/sgc/` | BI de chamados SGC do site QUIIN (KPIs, gráficos, filtros e CSV). |
 | `/admin/` | Administração Django. |
 | `/health/` | Rota de saúde. |
 
@@ -141,6 +142,7 @@ requirements-dev.txt    Ferramentas de desenvolvimento
 | `crm_at` | Funil e oportunidades da Associação Tecnológica. |
 | `talentos` | Banco de Talentos, fotos, competências e alocações. |
 | `gestao_at` | Associados, planos, benefícios e solicitações da AT. |
+| `sgc` | BI de chamados SGC: cliente da API, sync, métricas, painel e CSV. |
 | `seed` | Dados de demonstração para o ambiente local. |
 
 ## 3. Regras de negócio essenciais
@@ -208,6 +210,18 @@ A aplicação lê variáveis de ambiente em `config/settings.py`. No desenvolvim
 | `EMAIL_HOST_PASSWORD` | Não | `senha-de-exemplo` | Senha SMTP. |
 | `EMAIL_USE_TLS` | Não | `True` | Ativa STARTTLS. |
 | `EMAIL_USE_SSL` | Não | `False` | Ativa SSL direto. |
+| `SGC_API_BASE_URL` | Sim, para o BI SGC | `https://apisgcplus.fieb.org.br` | URL base da API SGC Plus. |
+| `SGC_API_LOGIN` | Sim, para o BI SGC | `usuario-bi-de-exemplo` | Login da credencial BI da GTI. **Segredo.** |
+| `SGC_API_SENHA` | Sim, para o BI SGC | `senha-de-exemplo` | Senha da credencial BI da GTI. **Segredo.** |
+| `SGC_SITE` | Não | `QUIIN` | Site filtrado na API. |
+| `SGC_SYNC_START` | Não | `2024-01-01` | Início da janela de abertura do full-refresh. |
+| `SGC_PAGE_SIZE` | Não | `500` | Tamanho da página (1–500). |
+| `SGC_MAX_PAGINAS` | Não | `200` | Teto de segurança da paginação. |
+| `SGC_STALE_MINUTES` | Não | `60` | TTL do banner “dados desatualizados”. |
+| `SGC_SYNC_BUDGET_SECONDS` | Não | `240` | Orçamento de tempo do sync manual; abaixo do timeout do Gunicorn (300s). |
+| `SGC_HTTP_CONNECT_TIMEOUT` | Não | `10` | Timeout de conexão, em segundos. |
+| `SGC_HTTP_READ_TIMEOUT` | Não | `60` | Timeout de leitura, em segundos. |
+| `SGC_SYNC_LOCK_TTL` | Não | `600` | TTL do lock de cache no SQLite de desenvolvimento. |
 
 Notas:
 
@@ -218,6 +232,8 @@ Notas:
 - `EMAIL_USE_TLS` e `EMAIL_USE_SSL` não devem ser `True` ao mesmo tempo.
 - Use `True` ou `False` com maiúscula inicial em `DEBUG`, `EMAIL_USE_TLS` e `EMAIL_USE_SSL`. O código compara a string exata.
 - O backend de console imprime os e-mails no log. Não use esse backend em produção.
+- `SGC_API_LOGIN` e `SGC_API_SENHA` são credenciais da GTI: mantenha-as apenas no `.env` local e no painel **Environment** do Render. Nunca as coloque em código, fixtures, logs, prints ou prompts.
+- O token JWT da SGC fica apenas em memória durante a sincronização; ele não é persistido no banco.
 
 ### 5.2 Variáveis do Render
 
@@ -255,6 +271,15 @@ EMAIL_HOST_USER=usuario-smtp
 EMAIL_HOST_PASSWORD=senha-de-exemplo
 EMAIL_USE_TLS=True
 EMAIL_USE_SSL=False
+
+# BI SGC (credenciais somente no ambiente)
+SGC_API_BASE_URL=https://apisgcplus.fieb.org.br
+SGC_API_LOGIN=usuario-bi-de-exemplo
+SGC_API_SENHA=senha-de-exemplo
+SGC_SITE=QUIIN
+SGC_SYNC_START=2024-01-01
+SGC_STALE_MINUTES=60
+SGC_SYNC_BUDGET_SECONDS=240
 ```
 
 Gere a `SECRET_KEY` com:
@@ -340,6 +365,46 @@ Notas:
 
 Pressione `Ctrl+C` no terminal do `runserver`.
 
+### 6.4 BI — Chamados SGC
+
+O módulo `/bi/sgc/` lê um snapshot local dos chamados do site QUIIN. A API SGC
+Plus é acessada **somente pelo servidor**, com a credencial BI da GTI.
+
+Fluxo local recomendado:
+
+```bash
+python manage.py migrate
+python manage.py seed_sgc_demo          # apenas desenvolvimento; dados fictícios
+python manage.py tailwind build --force
+python manage.py runserver
+```
+
+Para sincronizar com a API real, configure `SGC_API_LOGIN` e `SGC_API_SENHA` no
+`.env` e rode:
+
+```bash
+python manage.py sincronizar_sgc
+python manage.py auditar_bi_sgc
+```
+
+Notas:
+
+- `seed_sgc_demo` é idempotente e recusa rodar com `DEBUG=False` sem `--force`.
+  Nunca use dados fictícios em produção.
+- `sincronizar_sgc` faz full-refresh da janela `SGC_SYNC_START` até hoje, com
+  `PaginaTamanho=500`, upsert por `OcorId` e lock anti-concorrência. Falhas não
+  apagam a base anterior; o resultado fica em `SyncRun`.
+- `auditar_bi_sgc` é somente leitura e retorna código 1 se alguma invariante de
+  status/data for violada.
+- O botão **Atualizar dados** faz o mesmo sync via `POST /bi/sgc/sincronizar/`
+  e está restrito a Master/Admin. Leitura: Master, Admin, Liderança e Auditor.
+  E-mails de solicitante/PO/técnico aparecem apenas para Master/Admin.
+- `TempoAberto` da API é armazenado, mas não é usado em KPI enquanto a unidade
+  não for confirmada pela GTI (S0). O painel calcula tempo de resolução e aging
+  por `DataAbertura`/`DataFim`.
+- Consulte `docs/SPEC_BI_SGC.md`, `docs/PLAN_BI_SGC.md` e `specs/bi-sgc.md`
+  antes de alterar o contrato.
+
 ## 7. Qualidade e testes
 
 ### 7.1 Testes Django
@@ -357,6 +422,7 @@ Testes por app:
 python manage.py test apps.talentos
 python manage.py test apps.projects
 python manage.py test apps.entries.tests_operational
+python manage.py test apps.sgc
 ```
 
 Verificações de configuração:
@@ -366,9 +432,11 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py migrate --check
 python manage.py auditar_dashboards
+python manage.py auditar_bi_sgc
 ```
 
-`auditar_dashboards` é somente leitura. Ele retorna código 1 quando uma invariante falha.
+`auditar_dashboards` e `auditar_bi_sgc` são somente leitura. Retornam código 1
+quando uma invariante falha.
 
 > Alguns testes legados de telas desativadas ainda podem falhar por fixtures duplicadas. Registre o resultado no deploy. Use os testes por app e `auditar_dashboards` como verificação complementar.
 
@@ -389,6 +457,16 @@ npx playwright test
 Alguns cenários E2E usam `QUIIN_MATERIAL_LIBRARY_E2E=1` e `QUIIN_OPERATION_E2E=1` para criar bancos temporários. Não use essas variáveis em produção.
 
 O workflow `.github/workflows/playwright.yml` executa o Playwright em push e pull request para `main` ou `master`. Ele não executa a suíte Django.
+
+E2E específico do BI SGC (após `seed_demo` e `seed_sgc_demo`):
+
+```bash
+python manage.py seed_sgc_demo
+npx playwright test --config=playwright.sgc.config.ts
+```
+
+O spec cobre login/RBAC, filtro por área, abertura do drawer e axe nos estados
+carregado e vazio.
 
 ## 8. Deploy em produção
 
@@ -453,7 +531,7 @@ O blueprint define:
 
 ```yaml
 buildCommand: "bash build.sh"
-startCommand: "gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2"
+startCommand: "gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 300"
 healthCheckPath: /health/
 ```
 
@@ -471,7 +549,7 @@ bash build.sh
 3. Defina o start command:
 
 ```bash
-gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2
+gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 300
 ```
 
 4. Defina o health check path:
@@ -690,6 +768,9 @@ Use o painel do Render para ver os logs do serviço. Verifique:
 - Não use as senhas demo em produção.
 - Não grave segredos no repositório.
 - Revise `ALLOWED_HOSTS` e `CSRF_TRUSTED_ORIGINS` ao usar domínio próprio.
+- A credencial `SGC_API_LOGIN`/`SGC_API_SENHA` é exclusiva do BI e deve ser rotacionada após o go-live, pois circulou por e-mail/chat. Mantenha-a apenas no Render.
+- O token JWT da SGC fica em memória e não é gravado; não habilite log de headers HTTP em produção.
+- A exportação CSV com e-mails é auditada e restrita a Master/Admin.
 
 ### 10.6 Limitações conhecidas
 
@@ -699,6 +780,9 @@ Use o painel do Render para ver os logs do serviço. Verifique:
 - A rota `/health/` é de liveness. Ela não testa banco nem R2.
 - Alguns testes legados de telas desativadas ainda falham por fixtures duplicadas.
 - `relatorio.html` é apenas contexto de engenharia. Ele não é template e não é dependência de runtime.
+- O BI SGC depende da API externa. Se ela estiver fora do ar, o painel exibe o último snapshot e um banner de dados desatualizados.
+- `TempoAberto` da API SGC não é usado em KPI enquanto a GTI não confirmar a unidade (S0).
+- O build do Tailwind pode falhar em ambientes sem a biblioteca nativa `lightningcss`; nesse caso, use o `static/css/tailwind.css` versionado até corrigir o ambiente.
 
 ## 11. Solução de problemas
 
@@ -714,6 +798,10 @@ Use o painel do Render para ver os logs do serviço. Verifique:
 | Recuperação de senha não envia e-mail | Backend de console ou SMTP bloqueado. | Configure SMTP e verifique as portas do Render. |
 | Primeiro acesso muito lento | Serviço free hibernado. | Aguarde a inicialização ou use um plano pago. |
 | Erro de conexão com o banco | `DATABASE_URL` inválida ou banco indisponível. | Verifique a URL, a rede e o status do provedor. |
+| `API SGC não configurada` ao sincronizar | `SGC_API_LOGIN`/`SGC_API_SENHA` ausentes. | Preencha as variáveis no `.env`/Render e reinicie o serviço. |
+| Banner “dados desatualizados” no BI SGC | TTL `SGC_STALE_MINUTES` expirou ou nunca houve sync. | Clique em **Atualizar dados** ou rode `sincronizar_sgc`. |
+| Sync SGC retorna `PARCIAL` | API instável após retries. | Consulte `SyncRun.mensagem`; a base anterior foi preservada. |
+| `auditar_bi_sgc` sai 1 | Status/data inconsistente na base. | Corrija a origem e rode o sync; não edite a migração. |
 
 ## 12. Documentação
 
@@ -736,6 +824,11 @@ Use o painel do Render para ver os logs do serviço. Verifique:
 | `docs/loops.md` | Histórico de implementação por loops. |
 | `docs/retrofit/loops.md` | Histórico do retrofit visual. |
 | `docs/sdd-dashboard-anual.md` | Regras do painel anual. |
+| `docs/SPEC_BI_SGC.md` | Requisitos, contrato e regras do BI de Chamados SGC. |
+| `docs/PLAN_BI_SGC.md` | Arquitetura, sync, modelo e segurança do BI SGC. |
+| `docs/TASKS_BI_SGC.md` | Ondas, gates e status da implementação do BI SGC. |
+| `docs/STATE_BI_SGC.md` | Ledger de progresso e evidências do BI SGC. |
+| `specs/bi-sgc.md` | Plano de teste T01–T24 do BI SGC. |
 
 ## 13. Checklist de produção
 
@@ -748,6 +841,11 @@ Use o painel do Render para ver os logs do serviço. Verifique:
 - [ ] Bucket R2 criado e privado.
 - [ ] Token R2 limitado ao bucket.
 - [ ] Variáveis `AWS_*` configuradas no Render.
+- [ ] `SGC_API_LOGIN` e `SGC_API_SENHA` configuradas no Render (nunca no repositório).
+- [ ] `SGC_API_BASE_URL`, `SGC_SITE`, `SGC_SYNC_START` e `SGC_STALE_MINUTES` revisadas.
+- [ ] `python manage.py sincronizar_sgc` executado com credencial válida.
+- [ ] `python manage.py auditar_bi_sgc` retorna exit 0.
+- [ ] `seed_sgc_demo` **não** foi executado em produção.
 - [ ] Superusuário criado.
 - [ ] Usuário Master vinculado ao grupo `Master`.
 - [ ] Base inicial confirmada em **Operação → Lançamentos**.

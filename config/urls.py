@@ -23,6 +23,7 @@ urlpatterns = [
     path("materiais/", include("apps.projects.library_urls", namespace="materials")),
     path("auditoria/", include("apps.audit.urls", namespace="audit")),
     path("plano-anual/", include("apps.planning.urls", namespace="planning")),
+    path("bi/sgc/", include("apps.sgc.urls", namespace="sgc")),
 ]
 
 from apps.core import dev_views

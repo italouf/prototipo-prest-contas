@@ -1,0 +1,94 @@
+{% load core_extras %}
+<section class="rounded-xl border border-border bg-surface-2 shadow-sm" aria-labelledby="sgc-tabela-titulo" data-testid="sgc-tabela">
+  <header class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+    <div>
+      <h2 id="sgc-tabela-titulo" class="font-display text-base font-bold text-text">Chamados no filtro</h2>
+      <p class="text-xs text-text-muted">{{ page_obj.paginator.count }} registro{{ page_obj.paginator.count|pluralize }} · página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</p>
+    </div>
+    <a href="{% url 'sgc:exportar' %}?{{ query_sem_page }}"
+       class="inline-flex items-center gap-2 rounded-md border border-border bg-transparent px-3 py-2 text-sm font-semibold text-text hover:bg-quiin-mist/40 dark:hover:bg-white/5">
+      <span aria-hidden="true">↓</span> Exportar CSV
+    </a>
+  </header>
+
+  {% if not page_obj.object_list %}
+  <div class="px-4 py-6 text-center">
+    <p class="font-display text-lg font-bold text-text">Nenhum chamado encontrado.</p>
+    <p class="mt-1 text-sm text-text-muted">Ajuste os filtros ou sincronize a base do SGC para começar.</p>
+    {% if pode_sincronizar %}
+    <form method="post" action="{% url 'sgc:sincronizar' %}{% if query_sem_page %}?{{ query_sem_page }}{% endif %}"
+          hx-post="{% url 'sgc:sincronizar' %}{% if query_sem_page %}?{{ query_sem_page }}{% endif %}"
+          hx-target="#sgc-painel" hx-swap="outerHTML" class="mt-4 inline-block">
+      {% csrf_token %}
+      <button type="submit" class="rounded-md border border-quiin-navy bg-quiin-navy px-4 py-2 text-sm font-semibold text-white hover:bg-quiin-royal focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/60">
+        Sincronizar agora
+      </button>
+    </form>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[880px] border-collapse text-left text-sm">
+      <caption class="sr-only">Chamados SGC filtrados</caption>
+      <thead class="bg-surface text-xs uppercase tracking-wide text-text-muted">
+        <tr>
+          <th scope="col" class="px-3 py-2 font-semibold"><a href="?{{ query_sem_page }}&ordenar=numero" class="hover:text-text">Número</a></th>
+          <th scope="col" class="px-3 py-2 font-semibold"><a href="?{{ query_sem_page }}&ordenar=-abertura" class="hover:text-text">Abertura</a></th>
+          <th scope="col" class="px-3 py-2 font-semibold">Título</th>
+          <th scope="col" class="px-3 py-2 font-semibold"><a href="?{{ query_sem_page }}&ordenar=area" class="hover:text-text">Área</a></th>
+          <th scope="col" class="px-3 py-2 font-semibold">Classificação</th>
+          <th scope="col" class="px-3 py-2 font-semibold">Andamento</th>
+          <th scope="col" class="px-3 py-2 font-semibold"><a href="?{{ query_sem_page }}&ordenar=status" class="hover:text-text">Status</a></th>
+          <th scope="col" class="px-3 py-2 font-semibold">Encerramento</th>
+          <th scope="col" class="px-3 py-2 font-semibold"><a href="?{{ query_sem_page }}&ordenar=tecnico" class="hover:text-text">Técnico</a></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for chamado in page_obj %}
+        <tr class="cursor-pointer border-t border-border/60 align-top hover:bg-quiin-mist/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
+            hx-get="{% url 'sgc:chamado' chamado.ocor_id %}" hx-target="#sgc-drawer" hx-swap="innerHTML"
+            hx-trigger="click, keyup[key=='Enter']" hx-indicator="#sgc-drawer-indicator"
+            tabindex="0" role="button" aria-label="Abrir detalhes do chamado {{ chamado.numero }}">
+          <td class="px-3 py-2 font-semibold text-text">{{ chamado.numero|default:"—" }}</td>
+          <td class="px-3 py-2 text-text-muted">{{ chamado.data_abertura|date:"d/m/Y"|default:"—" }}</td>
+          <td class="max-w-sm px-3 py-2 text-text">{{ chamado.titulo|default:"—" }}</td>
+          <td class="px-3 py-2 text-text-muted">{{ chamado.area|default:"—" }}</td>
+          <td class="px-3 py-2 text-text-muted">{{ chamado.classificacao|default:"—" }}</td>
+          <td class="px-3 py-2 text-text-muted">{{ chamado.andamento|default:"—" }}</td>
+          <td class="px-3 py-2">
+            <span class="inline-flex rounded-full border border-border bg-quiin-mist/40 px-2 py-0.5 text-xs font-semibold
+              {% if chamado.status == 'ABERTO' %}text-status-pendente-texto
+              {% elif chamado.status == 'ENCERRADO' %}text-status-aprovado-texto
+              {% else %}text-red-700{% endif %}">{{ chamado.get_status_display }}</span>
+          </td>
+          <td class="px-3 py-2 text-text-muted">{{ chamado.data_fim|date:"d/m/Y"|default:"—" }}</td>
+          <td class="px-3 py-2 text-text-muted">{{ chamado.tecnico_nome|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <div id="sgc-drawer-indicator" class="htmx-indicator px-4 py-2 text-xs text-text-muted">Carregando detalhe…</div>
+
+  {% if page_obj.has_other_pages %}
+  <nav class="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-sm" aria-label="Paginação dos chamados">
+    <div class="flex gap-2">
+      {% if page_obj.has_previous %}
+      <a href="?{{ query_sem_page }}&page={{ page_obj.previous_page_number }}"
+         hx-get="{% url 'sgc:dashboard' %}?{{ query_sem_page }}&page={{ page_obj.previous_page_number }}"
+         hx-target="#sgc-painel" hx-select="#sgc-painel" hx-swap="outerHTML" hx-push-url="true"
+         class="rounded-md border border-border px-3 py-1.5 font-semibold text-text hover:bg-quiin-mist/40">Anterior</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+      <a href="?{{ query_sem_page }}&page={{ page_obj.next_page_number }}"
+         hx-get="{% url 'sgc:dashboard' %}?{{ query_sem_page }}&page={{ page_obj.next_page_number }}"
+         hx-target="#sgc-painel" hx-select="#sgc-painel" hx-swap="outerHTML" hx-push-url="true"
+         class="rounded-md border border-border px-3 py-1.5 font-semibold text-text hover:bg-quiin-mist/40">Próxima</a>
+      {% endif %}
+    </div>
+    <span class="text-text-muted">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  </nav>
+  {% endif %}
+</section>

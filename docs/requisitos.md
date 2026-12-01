@@ -75,3 +75,11 @@ RN-001..RN-015 — ver `docs/sdd.md` seção 8 e `relatorio.html` (contexto).
 | AC-031..AC-038 | `relatorio.html` é só contexto; app independe dele; templates próprios; skill impecável tentada; Playwright opcional; app roda só com Python+Django+SQLite. |
 | AC-039..AC-047 | Painel anual: estado padrão, filtro ano/base, deep-link, farol, modal, CSV/impressão, permissões, axe (ver `specs/dashboard-anual.md`). |
 | AC-048..AC-050 | Redirects 301/302, seed reproduzindo o Anexo A, render em ≤ 20 queries. |
+
+## Módulo BI de Chamados SGC (local, 2026-11-30)
+
+O BI de chamados SGC é um módulo operacional complementar aos indicadores.
+Para evitar colisão com a numeração global, usa IDs locais `RF-BI-xx`,
+`RNF-BI-xx`, `RN-BI-xx`, `US-BI-xx` e `AC-BI-xx` documentados em
+`docs/SPEC_BI_SGC.md`; o plano de teste está em `specs/bi-sgc.md`. A rota é
+`/bi/sgc/` e o módulo não interfere nos requisitos acima.

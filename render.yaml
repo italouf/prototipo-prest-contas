@@ -5,7 +5,7 @@ services:
     plan: free
     healthCheckPath: /health/
     buildCommand: "bash build.sh"
-    startCommand: "gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2"
+    startCommand: "gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 300"
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.7
@@ -17,3 +17,19 @@ services:
         sync: false
       - key: WEB_CONCURRENCY
         value: 2
+      - key: SGC_API_BASE_URL
+        value: https://apisgcplus.fieb.org.br
+      - key: SGC_API_LOGIN
+        sync: false
+      - key: SGC_API_SENHA
+        sync: false
+      - key: SGC_SITE
+        value: QUIIN
+      - key: SGC_SYNC_START
+        value: "2024-01-01"
+      - key: SGC_STALE_MINUTES
+        value: "60"
+      - key: SGC_PAGE_SIZE
+        value: "500"
+      - key: SGC_SYNC_BUDGET_SECONDS
+        value: "240"

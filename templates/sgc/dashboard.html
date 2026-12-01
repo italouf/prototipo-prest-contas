@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}BI — Chamados SGC · SIG QuIIN{% endblock %}
+{% block content %}
+<div id="sgc-page" data-testid="page-bi-sgc">
+  {% include 'sgc/_painel.html' %}
+</div>
+<script src="{% static 'js/sgc_charts.js' %}" defer></script>
+{% endblock %}

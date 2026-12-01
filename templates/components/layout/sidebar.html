@@ -63,6 +63,21 @@
       </ul>
     </div>
 
+    {% if pode_ver_bi_sgc %}
+    <div class="mt-1">
+      <button type="button" data-nav-grupo="grp-bi" aria-expanded="true" aria-controls="grp-bi" class="nav-clara w-full">
+        <span class="nav-rotulo mr-auto">Painéis</span><c-ui.icon name="chevron-down" size="16" class="nav-grupo-chev" />
+      </button>
+      <ul id="grp-bi" class="mt-0.5 space-y-0.5">
+        <li>
+          <a href="{% url 'sgc:dashboard' %}" data-nav-link class="nav-clara {% if request.resolver_match.namespace == 'sgc' %}nav-ativo{% endif %}" {% if request.resolver_match.namespace == 'sgc' %}aria-current="page"{% endif %}>
+            <c-ui.icon name="file-text" size="18" /><span class="nav-rotulo">Chamados SGC</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+    {% endif %}
+
 
     <div class="mt-1">
       <button type="button" data-nav-grupo="grp-operacao" aria-expanded="true" aria-controls="grp-operacao" class="nav-clara w-full">

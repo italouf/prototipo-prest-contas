@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.planning",
     "apps.mensal",
     "apps.semestral",
+    "apps.sgc",
     "apps.seed",
 ]
 
@@ -200,6 +201,21 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS", "False") == "True"
 EMAIL_USE_SSL = os.environ.get("EMAIL_USE_SSL", "False") == "True"
+
+# ---------- BI SGC / API SGC Plus ----------
+# Credenciais exclusivamente via ambiente. Nunca versionar valores reais.
+SGC_API_BASE_URL = os.environ.get("SGC_API_BASE_URL", "https://apisgcplus.fieb.org.br").rstrip("/")
+SGC_API_LOGIN = os.environ.get("SGC_API_LOGIN", "")
+SGC_API_SENHA = os.environ.get("SGC_API_SENHA", "")
+SGC_SITE = os.environ.get("SGC_SITE", "QUIIN")
+SGC_SYNC_START = os.environ.get("SGC_SYNC_START", "2024-01-01")
+SGC_PAGE_SIZE = int(os.environ.get("SGC_PAGE_SIZE", "500"))
+SGC_MAX_PAGINAS = int(os.environ.get("SGC_MAX_PAGINAS", "200"))
+SGC_STALE_MINUTES = int(os.environ.get("SGC_STALE_MINUTES", "60"))
+SGC_SYNC_BUDGET_SECONDS = int(os.environ.get("SGC_SYNC_BUDGET_SECONDS", "240"))
+SGC_HTTP_CONNECT_TIMEOUT = float(os.environ.get("SGC_HTTP_CONNECT_TIMEOUT", "10"))
+SGC_HTTP_READ_TIMEOUT = float(os.environ.get("SGC_HTTP_READ_TIMEOUT", "60"))
+SGC_SYNC_LOCK_TTL = int(os.environ.get("SGC_SYNC_LOCK_TTL", "600"))
 
 # ---------- Front-end (retrofit visual) ----------
 TAILWIND_CLI_VERSION = "4.3.3"  # versão pinada após `manage.py tailwind config`

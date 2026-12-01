@@ -1,0 +1,56 @@
+{% load core_extras %}
+<div class="rounded-xl border border-border bg-surface-2 p-5 shadow-sm" data-testid="sgc-drawer-conteudo" x-data>
+  <div class="flex items-start justify-between gap-3">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Chamado SGC</p>
+      <h2 class="font-display text-xl font-bold text-text">{{ chamado.numero|default:chamado.ocor_id }}</h2>
+      <p class="mt-1 text-sm font-semibold text-text">{{ chamado.titulo|default:"Sem título" }}</p>
+    </div>
+    <button type="button" class="rounded-md border border-border px-2 py-1 text-xs font-semibold text-text hover:bg-quiin-mist/40"
+            @click="$el.closest('#sgc-drawer').innerHTML = ''" aria-label="Fechar detalhe do chamado">Fechar</button>
+  </div>
+
+  <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div><p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Status</p><p class="text-sm text-text">{{ status_exibicao }}</p></div>
+    <div><p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Área</p><p class="text-sm text-text">{{ chamado.area|default:"—" }}</p></div>
+    <div><p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Classificação</p><p class="text-sm text-text">{{ chamado.classificacao|default:"—" }}</p></div>
+    <div><p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Produto</p><p class="text-sm text-text">{{ chamado.produto|default:"—" }}</p></div>
+    <div><p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Andamento</p><p class="text-sm text-text">{{ chamado.andamento|default:"—" }}</p></div>
+    <div><p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Site</p><p class="text-sm text-text">{{ chamado.site|default:"—" }}</p></div>
+    <div><p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Abertura</p><p class="text-sm text-text">{% if chamado.data_abertura %}{{ chamado.data_abertura|date:"d/m/Y H:i" }}{% else %}—{% endif %}</p></div>
+    <div><p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Encerramento</p><p class="text-sm text-text">{% if chamado.data_fim %}{{ chamado.data_fim|date:"d/m/Y H:i" }}{% else %}—{% endif %}</p></div>
+    <div><p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Cancelamento</p><p class="text-sm text-text">{% if chamado.data_cancelamento %}{{ chamado.data_cancelamento|date:"d/m/Y H:i" }}{% else %}—{% endif %}</p></div>
+  </div>
+
+  <div class="mt-4 rounded-lg border border-border bg-surface p-3 text-sm text-text">
+    {% if chamado.status == 'ENCERRADO' and chamado.tempo_resolucao_dias is not None %}
+      <p><strong>Tempo de resolução:</strong> {{ chamado.tempo_resolucao_dias|floatformat:1 }} dias</p>
+    {% elif chamado.status == 'ABERTO' and chamado.idade_dias is not None %}
+      <p><strong>Idade do backlog:</strong> {{ chamado.idade_dias }} dias</p>
+    {% else %}
+      <p class="text-text-muted">Sem métrica de tempo calculável para este registro.</p>
+    {% endif %}
+  </div>
+
+  <div class="mt-4 grid gap-3 sm:grid-cols-2">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Solicitante</p>
+      <p class="text-sm text-text">{{ chamado.solicitante_nome|default:"—" }}</p>
+      {% if pode_ver_pii and chamado.solicitante_email %}<p class="text-xs text-text-muted">{{ chamado.solicitante_email }}</p>{% endif %}
+    </div>
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">PO</p>
+      <p class="text-sm text-text">{{ chamado.po_nome|default:"—" }}</p>
+      {% if pode_ver_pii and chamado.po_email %}<p class="text-xs text-text-muted">{{ chamado.po_email }}</p>{% endif %}
+    </div>
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Técnico</p>
+      <p class="text-sm text-text">{{ chamado.tecnico_nome|default:"—" }}</p>
+      {% if pode_ver_pii and chamado.tecnico_email %}<p class="text-xs text-text-muted">{{ chamado.tecnico_email }}</p>{% endif %}
+    </div>
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-text-muted">Sincronizado em</p>
+      <p class="text-sm text-text">{{ chamado.sincronizado_em|date:"d/m/Y H:i" }}</p>
+    </div>
+  </div>
+</div>

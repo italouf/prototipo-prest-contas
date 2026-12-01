@@ -1,0 +1,75 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+async function login(page: Page, username = 'erica', password = 'erica123') {
+  await page.goto('/accounts/login/');
+  await page.getByLabel('Usuário').fill(username);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('button', { name: /entrar/i }).click();
+}
+
+test.describe('BI — Chamados SGC', () => {
+  test('gestor acessa, filtra e abre o drawer', async ({ page }) => {
+    await login(page);
+    await page.getByTestId('sidebar').getByRole('link', { name: /Chamados SGC/ }).click();
+
+    await expect(page).toHaveURL(/\/bi\/sgc\/$/);
+    await expect(page.getByRole('heading', { name: 'BI — Chamados SGC' })).toBeVisible();
+    await expect(page.getByTestId('sgc-tabela')).toBeVisible();
+
+    await page.locator('select[name="area"]').selectOption('Infraestrutura');
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(page).toHaveURL(/area=Infraestrutura/);
+    await expect(page.getByTestId('sgc-tabela')).toContainText('Infraestrutura');
+
+    const linha = page.getByTestId('sgc-tabela').locator('tbody tr').first();
+    await linha.click();
+    await expect(page.getByTestId('sgc-drawer-conteudo')).toBeVisible();
+    await expect(page.getByTestId('sgc-drawer-conteudo')).toContainText('Chamado SGC');
+    await page.getByRole('button', { name: 'Fechar detalhe do chamado' }).click();
+    await expect(page.getByTestId('sgc-drawer-conteudo')).toHaveCount(0);
+  });
+
+  test('drill-down de gráfico aplica o filtro cruzado', async ({ page }) => {
+    await login(page);
+    await page.goto('/bi/sgc/');
+    await page.waitForFunction(() => Boolean((window as unknown as {
+      quiinSgcCharts?: { area?: unknown };
+    }).quiinSgcCharts?.area));
+    await page.locator('#sgc-grafico-area').scrollIntoViewIfNeeded();
+    const alvo = await page.evaluate(() => {
+      const chart = (window as unknown as {
+        quiinSgcCharts: { area: { data: { labels: string[] }; getDatasetMeta: (i: number) => { data: Array<{ x: number; y: number; base: number }> } } };
+      }).quiinSgcCharts.area;
+      const barra = chart.getDatasetMeta(0).data[0];
+      return { x: (barra.base + barra.x) / 2, y: barra.y, rotulo: chart.data.labels[0] };
+    });
+    await page.locator('#sgc-grafico-area').click({ position: { x: alvo.x, y: alvo.y } });
+    await expect(page).toHaveURL(new RegExp(`area=${encodeURIComponent(alvo.rotulo)}`));
+    await expect(page.getByTestId('sgc-tabela')).toContainText(alvo.rotulo);
+  });
+
+  test('ponto focal não acessa o módulo nem vê o item no menu', async ({ page }) => {
+    await login(page, 'focal_pdi', 'focal123');
+    await expect(page.getByTestId('sidebar')).not.toContainText('Chamados SGC');
+    await page.goto('/bi/sgc/');
+    await expect(page.getByRole('heading', { name: /Sem permissão/ })).toBeVisible();
+  });
+
+  test('estado vazio e carregado não têm violações sérias de acessibilidade', async ({ page }) => {
+    await login(page);
+    await page.goto('/bi/sgc/');
+    const carregado = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(carregado.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? ''))).toEqual([]);
+
+    await page.getByLabel('Buscar número ou título').fill('SEM-RESULTADO-SGC-E2E');
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(page.getByText('Nenhum chamado encontrado.')).toBeVisible();
+    const vazio = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(vazio.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? ''))).toEqual([]);
+  });
+});

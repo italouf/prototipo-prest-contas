@@ -284,3 +284,41 @@
 6. **Base física em construção**: a página mantém o seletor Financeiro/Físico,
    mas o físico exibe a mensagem de seção em construção; o indicador
    `INFRA-EXECUCAO` continua no Geral e nos fluxos operacionais.
+
+## Decisões — BI de Chamados SGC (2026-11-30)
+
+1. **A1 — app e rota**: módulo isolado em `apps.sgc`, namespace `sgc`, URL
+   `/bi/sgc/`. Segue a convenção de apps por domínio.
+2. **A2 — staging server-side**: `Chamado` + `SyncRun` no banco do SIG. O
+   navegador nunca recebe credencial da API; o painel serve o último snapshot
+   quando a API está fora do ar.
+3. **A3 — sync síncrono**: management command `sincronizar_sgc`, botão POST
+   (HTMX) e cron opcional no Render. O projeto não tem Celery/Redis/fila; o
+   volume do site QUIIN é compatível com uma execução síncrona.
+4. **A4 — full-refresh por janela com upsert**: `Site=QUIIN`, abertura desde
+   `SGC_SYNC_START` (default `2024-01-01`) até hoje, `PaginaTamanho=500`.
+   Falha nunca apaga a base; registros ausentes na origem permanecem no
+   snapshot até decisão futura de reconciliação/expurgo.
+5. **A5 — transporte HTTP**: `requests` é a dependência declarada para produção,
+   mas o cliente usa fallback `urllib` (stdlib) quando ela não está instalada;
+   `_request` é o único seam de rede, com retry 3× e backoff em 5xx/rede,
+   re-auth única em 401 e timeouts 10s/60s. O fallback foi adotado porque a
+   instalação local via pip ficou bloqueada pela rede; o contrato não muda.
+6. **A6 — UI**: Chart.js vendorizado (sem CDN), HTMX para filtros/drill-down,
+   Alpine para o drawer e tokens do design system.
+7. **A7 — status derivado**: `DataCancelamento` > `DataFim` > aberto. O texto
+   `Andamento` não define status.
+8. **A8 — RBAC**: leitura para Master, Admin, Liderança e Auditor; sync manual
+   e PII para Master/Admin; PontoFocal não acessa. `sem_permissao` no backend e
+   item de sidebar condicionado.
+9. **A9 — auditoria**: `SyncRun` para cada execução, `auditar_bi_sgc` somente
+   leitura com exit 1 em invariante violada e `AuditLog` para exportação.
+10. **S0 sem credenciais**: nenhuma chamada real foi feita nesta sessão. O
+    cliente lê a resposta de auth de forma tolerante (token/access_token/jwt,
+    plano ou aninhado) e `TempoAberto` não é usado em KPI até a GTI confirmar
+    a unidade. `400` é tratado como sentinela de fim/base vazia.
+11. **Lock**: `pg_try_advisory_lock` no Postgres; `cache.add("sgc_sync_lock")`
+    no SQLite de desenvolvimento. O fallback não é compartilhado entre workers;
+    por isso o deploy de produção usa Postgres e o cron deve ser único.
+12. **Histórico**: o repo não tinha `requests`; a dependência foi adicionada.
+    Nenhuma outra dependência de runtime foi introduzida.
