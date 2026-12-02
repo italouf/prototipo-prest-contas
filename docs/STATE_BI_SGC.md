@@ -20,7 +20,7 @@ Atualizado em: 2026-12-02
 | L7-T2 filtros/contexto | 1 | 1/3 | ✅ | `coluna` + `visao` + `kanban` + queries; `tests_metrics`/`tests_views` verdes | 455cfe9 |
 | L7-T3 UI quadro/toggle | 1 | 1/3 | ✅ | toggle, quadro read-only, chip `coluna`; `apps.sgc` 116 verdes | 8ea43f3 |
 | L7-T4 E2E/auditoria | 1 | 1/3 | ✅ | E2E 9/9; axe quadro; warnings `outros`/divergência; T34 baseline | 8ea43f3 |
-| L6-T0 preparação deploy/S0 | 1 | 1/3 | ✅ | README, `render.yaml`, `.env.example` e `docs/S0_SGC.md`; cron opcional documentado | pendente |
+| L6-T0 preparação deploy/S0 | 1 | 1/3 | ✅ | README, `render.yaml`, `.env.example` e `docs/S0_SGC.md`; cron opcional documentado | 90ec65d |
 | L6-T1 smoke/S0 real | — | 0/3 | ⏳ | bloqueado até credencial GTI/rede; sem chamada real feita | — |
 
 **Verificações executadas**
