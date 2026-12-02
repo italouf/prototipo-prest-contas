@@ -15,7 +15,7 @@ Atualizado em: 2026-12-02
 | L4-T3 Detalhe em modal | 1 | 1/3 | ✅ | `<dialog>` nativo, foco/Esc/backdrop, conteúdo reutilizado | 4066707 |
 | L5-T1 E2E/axe | 1 | 1/3 | ✅ | `npx playwright test --config=playwright.sgc.config.ts` → 6 passed; axe carregado/vazio/modal 0 critical/serious | 4066707 |
 | L5-T2 auditoria | 1 | 1/3 | ✅ | `manage.py auditar_bi_sgc` → exit 0 (24 chamados, 0 divergências) | 4ba6b58 |
-| L7-T0 delta Kanban | — | 1/3 | ✅ | SPEC v1.1/PLAN §8/TASKS L7/specs T27..T34; G7.0 aprovado | pendente |
+| L7-T0 delta Kanban | — | 1/3 | ✅ | SPEC v1.1/PLAN §8/TASKS L7/specs T27..T34; G7.0 aprovado | 2ec5ee5 |
 | L7-T1 kanban.py | — | 0/3 | ⏳ | contrato §8.1; testes T27/T28/T32-unit | — |
 | L7-T2 filtros/contexto | — | 0/3 | ⏳ | `coluna`, `visao`, `kanban`; T29/T30 | — |
 | L7-T3 UI quadro/toggle | — | 0/3 | ⏳ | `_alternar_visao.html`, `_quadro.html`; T31/T33 | — |
