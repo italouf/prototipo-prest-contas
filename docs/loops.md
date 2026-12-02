@@ -39,6 +39,7 @@
 | BI-L4 | Painel, Chart.js, HTMX, drawer/Modal e sidebar | ✅ | `apps.sgc` 90 verdes; item oculto sem permissão |
 | BI-L5 | `auditar_bi_sgc`, regressão e E2E/axe | ✅ | Comando exit 0; Playwright 6/6; axe 0 serious |
 | BI-L6 | Env vars, cron e smoke de produção | ⏳ | Smoke com dados reais |
+| BI-L7 | Kanban somente leitura (delta SDD + implementação T1..T4) | 🟡 | T0 ✅ (G7.0 aprovado); T1..T4 pendentes |
 
 **Evidências (2026-11-30):**
 
@@ -52,6 +53,9 @@
   (lightningcss nativo); templates restringidos ao CSS já compilado.
 - `apps.core.tests_navegacao` → 3 falhas e 1 erro pré-existentes no HEAD,
   sem relação com o grupo “Painéis”.
+- G7.0 do Kanban (2026-12-02): mapa aprovado com 344 chamados reais, 9 valores
+  de `Andamento` cobertos, Outros=0 e 0 divergências; T27..T34 documentados.
 
 O S0 permanece bloqueado por ausência das credenciais GTI; nenhuma chamada real
-à API foi feita.
+à API foi feita. A L7-T0 (delta documental do Kanban) foi concluída; a
+implementação L7-T1..T4 fica para o próximo ciclo, após o G7.0.

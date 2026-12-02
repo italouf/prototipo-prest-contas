@@ -334,3 +334,24 @@
    de filtro.
 3. **Sem dependência nova**: combobox e modal usam Alpine/HTMX já existentes;
    `sgc_filters.js` e `sgc_modal.js` são carregados no shell base.
+
+## Kanban SGC — onda L7 (2026-12-02)
+
+1. **Opção D aprovada**: alternância `Tabela | Quadro` no detalhe, via
+   `visao=quadro`; default Tabela com URL limpa; sem rota, sidebar, migration
+   ou dependência novas.
+2. **G7.0 aprovado**: mapa canônico `fila / andamento / aguardando /
+   concluido / cancelado` (+ `outros` condicional). Evidência local: 344
+   chamados, 9 valores distintos de `Andamento`, todos cobertos; Outros=0;
+   0 divergências de status.
+3. **IDs deslocados**: `RF-BI-12..14`, `RN-BI-08..11`, `RNF-BI-08..09`;
+   `US-BI-04`, `AC-BI-17..24` e `T27..T34` permanecem livres.
+4. **`coluna`**: filtro da Tabela/KPIs/CSV; em `visao=quadro` é ignorado e
+   removido da URL para não reduzir o quadro a uma coluna. “Ver todos” do card
+   leva à Tabela com `coluna=<slug>`.
+5. **Read-only**: nenhum `draggable`, drop-zone ou handler de movimentação;
+   cards são botões para o modal existente; PII nunca no card.
+6. **T34**: regressão significa “sem falhas novas” contra o baseline; as 4
+   falhas legadas de `apps.core.tests_navegacao` continuam documentadas.
+7. **Tailwind**: o build segue bloqueado por `lightningcss`; a L7 usa classes
+   já compiladas + `static/css/sgc.css`.

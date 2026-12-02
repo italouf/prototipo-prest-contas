@@ -1,6 +1,6 @@
 # STATE — BI SGC
 
-SPEC: v1.0 | Gate atual: G0 (SPEC criada; aprovação humana pendente) | Onda: L5
+SPEC: v1.1 (delta Kanban) | Gate atual: G7.0 aprovado | Onda: L7-T0 concluída
 Atualizado em: 2026-12-02
 
 | Tarefa | Loop | Tentativas | Status | Evidência (comando → resultado) | Commit |
@@ -15,6 +15,11 @@ Atualizado em: 2026-12-02
 | L4-T3 Detalhe em modal | 1 | 1/3 | ✅ | `<dialog>` nativo, foco/Esc/backdrop, conteúdo reutilizado | 4066707 |
 | L5-T1 E2E/axe | 1 | 1/3 | ✅ | `npx playwright test --config=playwright.sgc.config.ts` → 6 passed; axe carregado/vazio/modal 0 critical/serious | 4066707 |
 | L5-T2 auditoria | 1 | 1/3 | ✅ | `manage.py auditar_bi_sgc` → exit 0 (24 chamados, 0 divergências) | 4ba6b58 |
+| L7-T0 delta Kanban | — | 1/3 | ✅ | SPEC v1.1/PLAN §8/TASKS L7/specs T27..T34; G7.0 aprovado | pendente |
+| L7-T1 kanban.py | — | 0/3 | ⏳ | contrato §8.1; testes T27/T28/T32-unit | — |
+| L7-T2 filtros/contexto | — | 0/3 | ⏳ | `coluna`, `visao`, `kanban`; T29/T30 | — |
+| L7-T3 UI quadro/toggle | — | 0/3 | ⏳ | `_alternar_visao.html`, `_quadro.html`; T31/T33 | — |
+| L7-T4 E2E/auditoria | — | 0/3 | ⏳ | T29/T31/T32/T33/T34; warnings | — |
 | L6-T1 deploy | — | 0/3 | ⏳ | env vars no README/.env.example/render.yaml; smoke real pendente | — |
 
 **Verificações executadas**
@@ -30,6 +35,8 @@ Atualizado em: 2026-12-02
   modal).
 - `npx playwright test --config=playwright.sgc.config.ts` → 6 testes, OK
   (clique real em barra do Chart.js, combobox de solicitante e modal com foco).
+- G7.0: base local com 344 chamados, 9 valores de `Andamento`, todos cobertos
+  pelo mapa v1.1; `Outros=0`; 0 divergências entre andamento terminal e status.
 
 **Bloqueios/avisos**
 
@@ -42,13 +49,17 @@ Atualizado em: 2026-12-02
 - **Regressão de navegação legada**: `apps.core.tests_navegacao` tem 3 falhas
   e 1 erro pré-existentes no HEAD (`PDI` × `PD&I`, ausência de “Relatórios” e
   do link de importação no sidebar). Nenhum é causado pelo grupo “Painéis”
-  adicionado; a sidebar original não continha esses elementos.
+  adicionado; a sidebar original não continha esses elementos. Para L7/T34, o
+  gate é “nenhuma falha nova” contra esse baseline.
 - **E2E**: cobre carregado, vazio e drill-down; o estado de erro de API
   (banner com snapshot) não tem teste E2E dedicado.
+- **L7 Tailwind**: o build continua bloqueado por `lightningcss`; a UI do quadro
+  deve usar classes já compiladas + `static/css/sgc.css`, sem exigir rebuild.
 
 ## Próximo passo
 
-1. Aprovar a SPEC no G0 e executar o S0 com a GTI (payloads sanitizados).
-2. Rodar `tailwind build --force` em ambiente com o módulo nativo disponível.
-3. Configurar `SGC_API_LOGIN`/`SGC_API_SENHA` no Render e fazer o smoke real.
-4. Se o schema de auth divergir, abrir SPEC v1.1 antes de ajustar o client.
+1. Implementar **L7-T1** (`kanban.py` + `tests_kanban.py`) após o G7.0 aprovado.
+2. Seguir L7-T2, L7-T3 e L7-T4 com TDD/regressão e E2E.
+3. Executar o S0 com a GTI (payloads sanitizados) e configurar as credenciais no
+   Render para o smoke real.
+4. Se o schema de auth divergir, abrir SPEC v1.2 antes de ajustar o client.

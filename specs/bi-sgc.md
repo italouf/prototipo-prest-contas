@@ -1,8 +1,9 @@
 # Plano de teste — BI de Chamados SGC
 
 Cada AC-BI referencia um caso `Txx`. A suíte Django fica em
-`apps/sgc/tests_{client,sync,metrics,views}.py`; o E2E fica em
-`tests/e2e/sgc/` quando o ambiente permitir browser.
+`apps/sgc/tests_{client,sync,metrics,views,kanban}.py`; o E2E fica em
+`tests/e2e/sgc/`. Os casos **T27..T34** pertencem à onda L7 (Kanban read-only)
+e estão pendentes de implementação; T01..T26 permanecem como regressão.
 
 | Caso | Comportamento | Teste automatizado | Status |
 |---|---|---|---|
@@ -32,6 +33,14 @@ Cada AC-BI referencia um caso `Txx`. A suíte Django fica em
 | T24 | E2E axe + navegação HTMX. | Playwright/axe (carregado, vazio, modal, drill-down) | ✅ (erro de API sem E2E dedicado) |
 | T25 | Filtro por solicitante com combobox/autocomplete, teclado e endpoint sem e-mail. | `tests_views.SolicitantesEndpointTests` + `tests/e2e/sgc/bi_sgc.spec.ts` | ✅ |
 | T26 | Detalhe em modal, fechamento por botão/Esc/backdrop e foco devolvido. | `tests/e2e/sgc/bi_sgc.spec.ts` | ✅ |
+| T27 | Normalização de `Andamento`: acento/caixa/espaços; desconhecido → `outros`. | `tests_kanban` unit | ⏳ |
+| T28 | Agrupamento: totais por coluna, ordenação RN-BI-10, teto 12 e `restante` correto. | `tests_kanban` unit | ⏳ |
+| T29 | Toggle default Tabela; `visao=quadro` renderiza quadro preservando filtros/KPIs/gráficos; push-url sem `page`. | `tests_views` + E2E | ⏳ |
+| T30 | `coluna` filtra Tabela/KPIs/CSV, combina com filtros, slug inválido ignorado; em quadro é removido. | `tests_metrics`/`tests_views` | ⏳ |
+| T31 | Quadro read-only: sem `draggable`/drag handlers; card abre modal por clique/Enter e devolve foco. | E2E | ⏳ |
+| T32 | Divergência andamento×status: badge ⚠; `auditar_bi_sgc` emite warning sem mudar exit code. | unit + `tests_commands` | ⏳ |
+| T33 | axe no quadro carregado/vazio; headings/contagens por coluna; `ul role=list`. | E2E | ⏳ |
+| T34 | Regressão: `apps.sgc` e `apps.core.tests_navegacao` sem falhas novas vs baseline; Tabela default sem mudança funcional. | suíte Django + E2E | ⏳ |
 
 **Nota de determinismo:** o client aceita `page_size` interno; os testes de
 fronteira usam `page_size=2`. Produção usa 500.
