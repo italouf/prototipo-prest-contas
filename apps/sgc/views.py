@@ -22,6 +22,7 @@ from apps.core.permissions import (
 )
 
 from .client import SgcError
+from .kanban import COLUNAS, agrupar_kanban
 from .metrics import filtrar_chamados, resumo_dashboard
 from .models import Chamado, SyncRun
 from .sync import SyncEmAndamento, sincronizar
@@ -61,15 +62,43 @@ def _ordenar(qs, params):
     return qs.order_by(campo, "-ocor_id"), escolha if escolha in ORDENACAO else "-abertura"
 
 
+def _query_sem(params, *chaves):
+    consulta = _query_limpa(params)
+    for chave in chaves:
+        consulta.pop(chave, None)
+    return consulta.urlencode()
+
+
 def contexto_dashboard(request):
-    dados = resumo_dashboard(request.GET)
-    qs, ordenar = _ordenar(filtrar_chamados(request.GET), request.GET)
-    page_obj = Paginator(qs, PAGINA_TAMANHO).get_page(request.GET.get("page"))
-    consulta = _query_limpa(request.GET)
+    visao = (request.GET.get("visao") or "").strip().lower()
+    if visao not in ("tabela", "quadro"):
+        visao = "tabela"
+
+    parametros = request.GET
+    if visao == "quadro":
+        parametros = request.GET.copy()
+        parametros.pop("coluna", None)
+        parametros.pop("page", None)
+
+    dados = resumo_dashboard(parametros)
+    qs, ordenar = _ordenar(filtrar_chamados(parametros), parametros)
+    page_obj = Paginator(qs, PAGINA_TAMANHO).get_page(parametros.get("page"))
+    consulta = _query_limpa(parametros)
+    coluna = dados["filtros"].get("coluna", "")
+    rotulos = dict(COLUNAS)
     dados.update(
         {
             "page_obj": page_obj,
             "query_sem_page": consulta.urlencode(),
+            "query_sem_visao": _query_sem(request.GET, "visao", "page", "coluna"),
+            "query_sem_coluna": _query_sem(request.GET, "coluna", "page"),
+            "visao": visao,
+            "kanban": (
+                agrupar_kanban(qs, hoje=timezone.localdate())
+                if visao == "quadro"
+                else None
+            ),
+            "coluna_rotulo": rotulos.get(coluna),
             "ordenar": ordenar,
             "pode_sincronizar": pode_sincronizar_bi_sgc(request.user),
             "pode_ver_pii": pode_ver_pii_bi_sgc(request.user),

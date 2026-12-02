@@ -8,6 +8,7 @@ from django.conf import settings
 from django.db.models import Count, Q, QuerySet
 from django.utils import timezone
 
+from .kanban import SLUGS, valores_da_coluna
 from .models import Chamado, SyncRun
 
 MESES = ("jan", "fev", "mar", "abr", "mai", "jun",
@@ -78,6 +79,11 @@ def filtrar_chamados(params) -> QuerySet:
     solicitante = _texto(params, "solicitante")
     if solicitante:
         qs = qs.filter(solicitante_nome__icontains=solicitante)
+
+    coluna = _texto(params, "coluna")
+    if coluna in SLUGS:
+        valores = valores_da_coluna(coluna)
+        qs = qs.filter(andamento__in=valores) if valores else qs.none()
 
     status = _texto(params, "status").upper()
     if status in STATUS_VALIDOS:
@@ -284,6 +290,7 @@ def resumo_dashboard(params, hoje: date | None = None) -> dict:
         "andamento": _texto(params, "andamento"),
         "tecnico": _texto(params, "tecnico"),
         "solicitante": _texto(params, "solicitante"),
+        "coluna": _texto(params, "coluna"),
         "status": _texto(params, "status").upper(),
         "q": _texto(params, "q"),
     }

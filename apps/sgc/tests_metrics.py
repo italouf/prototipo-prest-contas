@@ -20,19 +20,19 @@ class MetricasBase(TestCase):
             1: Chamado.objects.create(
                 ocor_id=1, numero="SGC-00001", titulo="Rede lenta no prédio",
                 area="Infraestrutura", classificacao="Incidente", produto="Rede",
-                andamento="Em andamento", tecnico_nome="Ana",
+                andamento="Em atendimento", tecnico_nome="Ana",
                 data_abertura=dt(2026, 11, 25), status=Chamado.Status.ABERTO,
             ),
             2: Chamado.objects.create(
                 ocor_id=2, numero="SGC-00002", titulo="Wi-Fi sem cobertura",
                 area="Redes", classificacao="Incidente", produto="Wi-Fi",
-                andamento="Em andamento", tecnico_nome="Ana",
+                andamento="Em atendimento", tecnico_nome="Ana",
                 data_abertura=dt(2026, 11, 1), status=Chamado.Status.ABERTO,
             ),
             3: Chamado.objects.create(
                 ocor_id=3, numero="SGC-00003", titulo="Servidor antigo",
                 area="Infraestrutura", classificacao="Melhoria", produto="Servidores",
-                andamento="Aguardando", tecnico_nome="Bruno",
+                andamento="Aguardando solicitante", tecnico_nome="Bruno",
                 data_abertura=dt(2026, 9, 1), status=Chamado.Status.ABERTO,
             ),
             4: Chamado.objects.create(
@@ -73,6 +73,18 @@ class FiltrosTests(MetricasBase):
         self.assertEqual(filtrar_chamados({"solicitante": "MATOSO"}).count(), 1)
         self.assertEqual(filtrar_chamados({"solicitante": "inexistente"}).count(), 0)
 
+    def test_filtra_por_coluna_canonica_e_outros(self):
+        self.assertEqual(filtrar_chamados({"coluna": "concluido"}).count(), 2)
+        self.assertEqual(filtrar_chamados({"coluna": "andamento"}).count(), 2)
+        self.assertEqual(filtrar_chamados({"coluna": "outros"}).count(), 0)
+        self.assertEqual(filtrar_chamados({"coluna": "inexistente"}).count(), 6)
+
+    def test_coluna_combina_com_outros_filtros(self):
+        self.assertEqual(
+            filtrar_chamados({"coluna": "concluido", "area": "Infraestrutura"}).count(),
+            1,
+        )
+
     def test_busca_por_numero_ou_titulo(self):
         self.assertEqual(filtrar_chamados({"q": "SGC-00004"}).count(), 1)
         self.assertEqual(filtrar_chamados({"q": "antigo"}).count(), 1)
@@ -92,7 +104,7 @@ class FiltrosTests(MetricasBase):
         self.assertIn("Redes", opcoes["areas"])
         self.assertIn("Incidente", opcoes["classificacoes"])
         self.assertIn("Portal", opcoes["produtos"])
-        self.assertIn("Aguardando", opcoes["andamentos"])
+        self.assertIn("Aguardando solicitante", opcoes["andamentos"])
         self.assertIn("Ana", opcoes["tecnicos"])
         self.assertEqual(opcoes["status"], ["Aberto", "Encerrado", "Cancelado"])
 
@@ -145,6 +157,11 @@ class ResumoTests(MetricasBase):
         dados = resumo_dashboard({"area": "Infraestrutura"}, hoje=HOJE)
         self.assertEqual(dados["kpis"]["total"], 3)
         self.assertEqual(sum(item["aberturas"] for item in dados["serie_mensal"]), 3)
+
+    def test_filtros_ecoa_coluna(self):
+        dados = resumo_dashboard({"coluna": "concluido"}, hoje=HOJE)
+        self.assertEqual(dados["filtros"]["coluna"], "concluido")
+        self.assertEqual(dados["kpis"]["total"], 2)
 
     def test_estado_stale_por_ttl(self):
         run = SyncRun.objects.create(

@@ -39,11 +39,11 @@
 | BI-L4 | Painel, Chart.js, HTMX, drawer/Modal e sidebar | ✅ | `apps.sgc` 103 verdes; item oculto sem permissão |
 | BI-L5 | `auditar_bi_sgc`, regressão e E2E/axe | ✅ | Comando exit 0; Playwright 6/6; axe 0 serious |
 | BI-L6 | Env vars, cron e smoke de produção | ⏳ | Smoke com dados reais |
-| BI-L7 | Kanban somente leitura (delta SDD + implementação T1..T4) | 🟡 | T0 ✅ (G7.0 aprovado); T1 ✅ (13 testes); T2..T4 pendentes |
+| BI-L7 | Kanban somente leitura (delta SDD + implementação T1..T4) | 🟡 | T0 ✅ (G7.0); T1 ✅ (13 testes); T2 ✅ (contexto/filtros); T3..T4 pendentes |
 
 **Evidências (2026-11-30):**
 
-- `manage.py test apps.sgc` → 103 testes, OK (90 anteriores + 13 do kanban).
+- `manage.py test apps.sgc` → 112 testes, OK (90 anteriores + 22 do kanban).
 - `manage.py auditar_bi_sgc` → exit 0 (24 chamados fictícios, 0 divergências).
 - `manage.py seed_sgc_demo` 2× → 24 criados/0 atualizados; 0 criados/24
   atualizados.

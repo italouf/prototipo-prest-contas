@@ -22,7 +22,7 @@ def criar_chamado(ocor_id=1, **campos):
         "area": "Infraestrutura",
         "classificacao": "Incidente",
         "produto": "Rede",
-        "andamento": "Em andamento",
+        "andamento": "Em atendimento",
         "tecnico_nome": "Ana",
         "solicitante_nome": "Pessoa Fictícia",
         "solicitante_email": "pessoa@exemplo.test",
@@ -170,6 +170,85 @@ class DashboardTests(SgcViewBase):
         resposta = self.client.get(reverse("sgc:dashboard"))
         self.assertTrue(resposta.context["stale"])
         self.assertContains(resposta, "desatualizados")
+
+
+class VisaoKanbanTests(SgcViewBase):
+    def test_default_tabela_nao_calcula_kanban(self):
+        self.client.force_login(self.master)
+        resposta = self.client.get(reverse("sgc:dashboard"))
+
+        self.assertEqual(resposta.context["visao"], "tabela")
+        self.assertIsNone(resposta.context["kanban"])
+        self.assertIsNone(resposta.context["coluna_rotulo"])
+        self.assertNotIn("visao=", resposta.context["query_sem_visao"])
+        self.assertNotIn("coluna=", resposta.context["query_sem_visao"])
+
+    def test_visao_quadro_inclui_kanban_e_remove_coluna(self):
+        criar_chamado(
+            ocor_id=9,
+            numero="SGC-00009",
+            andamento="Concluído",
+            status=Chamado.Status.ENCERRADO,
+            data_fim=timezone.make_aware(datetime(2026, 11, 25, 9, 0)),
+        )
+        self.client.force_login(self.master)
+        resposta = self.client.get(
+            reverse("sgc:dashboard"),
+            {"visao": "quadro", "coluna": "andamento", "page": "2"},
+        )
+
+        self.assertEqual(resposta.context["visao"], "quadro")
+        self.assertEqual(resposta.context["filtros"]["coluna"], "")
+        self.assertEqual(resposta.context["kpis"]["total"], 2)
+        self.assertEqual(
+            [grupo["slug"] for grupo in resposta.context["kanban"]],
+            ["fila", "andamento", "aguardando", "concluido", "cancelado"],
+        )
+        self.assertNotIn("visao=", resposta.context["query_sem_visao"])
+        self.assertNotIn("coluna=", resposta.context["query_sem_visao"])
+        self.assertNotIn("page=", resposta.context["query_sem_visao"])
+
+    def test_visao_invalida_cai_em_tabela(self):
+        self.client.force_login(self.master)
+        resposta = self.client.get(reverse("sgc:dashboard"), {"visao": "invalida"})
+        self.assertEqual(resposta.context["visao"], "tabela")
+        self.assertIsNone(resposta.context["kanban"])
+
+    def test_coluna_na_tabela_filtra_kpis_e_rotulo(self):
+        criar_chamado(
+            ocor_id=9,
+            numero="SGC-00009",
+            andamento="Concluído",
+            status=Chamado.Status.ENCERRADO,
+            data_fim=timezone.make_aware(datetime(2026, 11, 25, 9, 0)),
+        )
+        self.client.force_login(self.master)
+        resposta = self.client.get(reverse("sgc:dashboard"), {"coluna": "concluido"})
+
+        self.assertEqual(resposta.context["kpis"]["total"], 1)
+        self.assertEqual(resposta.context["filtros"]["coluna"], "concluido")
+        self.assertEqual(resposta.context["coluna_rotulo"], "Concluído")
+        self.assertNotIn("coluna=", resposta.context["query_sem_coluna"])
+
+    def test_coluna_invalida_e_ignorada(self):
+        self.client.force_login(self.master)
+        resposta = self.client.get(reverse("sgc:dashboard"), {"coluna": "inexistente"})
+        self.assertEqual(resposta.context["kpis"]["total"], 1)
+        self.assertIsNone(resposta.context["coluna_rotulo"])
+
+    def test_csv_respeita_coluna(self):
+        criar_chamado(
+            ocor_id=9,
+            numero="SGC-00009",
+            andamento="Concluído",
+            status=Chamado.Status.ENCERRADO,
+            data_fim=timezone.make_aware(datetime(2026, 11, 25, 9, 0)),
+        )
+        self.client.force_login(self.master)
+        resposta = self.client.get(reverse("sgc:exportar"), {"coluna": "concluido"})
+        conteudo = resposta.content.decode("utf-8-sig")
+        self.assertIn("SGC-00009", conteudo)
+        self.assertNotIn("SGC-00001", conteudo)
 
 
 class SolicitantesEndpointTests(SgcViewBase):

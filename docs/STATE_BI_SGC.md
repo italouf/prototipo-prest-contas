@@ -1,6 +1,6 @@
 # STATE — BI SGC
 
-SPEC: v1.1 (delta Kanban) | Gate atual: G7.0 aprovado | Onda: L7-T0 concluída
+SPEC: v1.1 (delta Kanban) | Gate atual: G7.2 concluído | Onda: L7-T2 concluída
 Atualizado em: 2026-12-02
 
 | Tarefa | Loop | Tentativas | Status | Evidência (comando → resultado) | Commit |
@@ -17,7 +17,7 @@ Atualizado em: 2026-12-02
 | L5-T2 auditoria | 1 | 1/3 | ✅ | `manage.py auditar_bi_sgc` → exit 0 (24 chamados, 0 divergências) | 4ba6b58 |
 | L7-T0 delta Kanban | — | 1/3 | ✅ | SPEC v1.1/PLAN §8/TASKS L7/specs T27..T34; G7.0 aprovado | 2ec5ee5 |
 | L7-T1 kanban.py | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_kanban` → 13 passed | 5b8a84c |
-| L7-T2 filtros/contexto | — | 0/3 | ⏳ | `coluna`, `visao`, `kanban`; T29/T30 | — |
+| L7-T2 filtros/contexto | 1 | 1/3 | ✅ | `coluna` + `visao` + `kanban` + queries; `tests_metrics`/`tests_views` verdes | pendente |
 | L7-T3 UI quadro/toggle | — | 0/3 | ⏳ | `_alternar_visao.html`, `_quadro.html`; T31/T33 | — |
 | L7-T4 E2E/auditoria | — | 0/3 | ⏳ | T29/T31/T32/T33/T34; warnings | — |
 | L6-T1 deploy | — | 0/3 | ⏳ | env vars no README/.env.example/render.yaml; smoke real pendente | — |
@@ -30,9 +30,9 @@ Atualizado em: 2026-12-02
 - `manage.py seed_sgc_demo` 2× → `24 criados, 0 atualizados` e depois
   `0 criados, 24 atualizados` (idempotente).
 - `manage.py auditar_bi_sgc` → exit 0.
-- `manage.py test apps.sgc` → 103 testes, OK (inclui seed→auditoria, orçamento
+- `manage.py test apps.sgc` → 112 testes, OK (inclui seed→auditoria, orçamento
   de tempo, banners PARCIAL/ERRO, admin sem PII, CSV injection, solicitante,
-  modal e o núcleo do Kanban L7-T1).
+  modal e o Kanban L7-T1/T2).
 - `npx playwright test --config=playwright.sgc.config.ts` → 6 testes, OK
   (clique real em barra do Chart.js, combobox de solicitante e modal com foco).
 - G7.0: base local com 344 chamados, 9 valores de `Andamento`, todos cobertos
