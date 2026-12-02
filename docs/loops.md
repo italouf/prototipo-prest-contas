@@ -38,7 +38,7 @@
 | BI-L3 | Métricas, views, RBAC, CSV e auditoria | ✅ | `tests_metrics` 17 + `tests_views` 25 + `tests_commands` 9 + `tests_admin` 3 |
 | BI-L4 | Painel, Chart.js, HTMX, drawer/Modal e sidebar | ✅ | `apps.sgc` 103 verdes; item oculto sem permissão |
 | BI-L5 | `auditar_bi_sgc`, regressão e E2E/axe | ✅ | Comando exit 0; Playwright 6/6; axe 0 serious |
-| BI-L6 | Env vars, cron e smoke de produção | ⏳ | Smoke com dados reais |
+| BI-L6 | Env vars, cron e smoke de produção | 🟡 | Preparação ✅ (`render.yaml`, cron, S0 doc); smoke real bloqueado pela GTI |
 | BI-L7 | Kanban somente leitura (delta SDD + implementação T1..T4) | ✅ | T0..T4 concluídos; 118 testes; E2E 9/9; axe 0 serious |
 
 **Evidências (2026-11-30):**
@@ -59,5 +59,6 @@
   exit code. A regressão de navegação mantém as 4 falhas legadas do baseline.
 
 O S0 permanece bloqueado por ausência das credenciais GTI; nenhuma chamada real
-à API foi feita. A L7-T0 (delta documental do Kanban) foi concluída; a
-implementação L7-T1..T4 fica para o próximo ciclo, após o G7.0.
+à API foi feita. A L7 (Kanban) foi concluída; a preparação L6-T0 está pronta em
+`docs/S0_SGC.md`, com cron opcional e checklist de smoke. O L6-T1 depende da
+credencial e da janela da GTI.

@@ -355,3 +355,16 @@
    falhas legadas de `apps.core.tests_navegacao` continuam documentadas.
 7. **Tailwind**: o build segue bloqueado por `lightningcss`; a L7 usa classes
    já compiladas + `static/css/sgc.css`.
+
+## Deploy e S0 — BI SGC (2026-12-02)
+
+1. **Cron opcional, não acoplado ao blueprint**: o serviço web permanece único;
+   um cron `python manage.py sincronizar_sgc` só deve ser criado em plano com
+   disponibilidade adequada. O botão manual cobre o uso gerencial.
+2. **S0 sanitizado**: o roteiro Q1–Q6 está em `docs/S0_SGC.md`; nenhuma
+   credencial, token, e-mail ou payload completo entra em evidência.
+3. **Smoke real bloqueado**: nenhuma chamada à API foi feita nesta sessão; o
+   L6-T1 depende da GTI. As variáveis estão no `.env.example` e no
+   `render.yaml` com segredos `sync: false`.
+4. **Timeout**: Gunicorn usa `--timeout 300`, acima do orçamento de sync de
+   240s; o cron deve ter o mesmo ambiente do web service.

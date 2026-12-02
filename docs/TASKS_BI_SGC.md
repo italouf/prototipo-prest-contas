@@ -43,7 +43,9 @@
   a L7 usará classes já compiladas + `static/css/sgc.css`.
 - T34: baseline de `apps.core.tests_navegacao` tem 4 falhas legadas; o gate é
   “nenhuma falha nova”, não “suíte legada 100% verde”.
-- L6: não executado; credenciais e smoke de produção dependem da GTI.
+- L6-T0: **preparação concluída**; README, `render.yaml`, `.env.example`,
+  cron opcional e `docs/S0_SGC.md`.
+- L6-T1: **bloqueado**; credencial GTI, S0 e smoke real não foram executados.
 
 ## Definition of Done
 

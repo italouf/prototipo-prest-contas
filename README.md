@@ -672,6 +672,38 @@ Não execute:
 - `limpar_lancamentos_legados` sem backup e sem revisão.
 - Reversão de migração sem backup.
 
+### 8.6.1 Cron opcional do BI SGC
+
+O plano free do Render hiberna e não é confiável para cron. Se houver plano
+adequado, adicione um serviço `cron` separado (não altere o serviço web):
+
+```yaml
+- type: cron
+  name: quiin-sgc-sync
+  runtime: python
+  schedule: "0 6 * * *"
+  buildCommand: "bash build.sh"
+  startCommand: "python manage.py sincronizar_sgc"
+  envVars:
+    - key: DATABASE_URL
+      sync: false
+    - key: SGC_API_LOGIN
+      sync: false
+    - key: SGC_API_SENHA
+      sync: false
+```
+
+O comando falha com exit code diferente de zero em `ERRO` ou `PARCIAL`; a base
+anterior é preservada. O botão **Atualizar dados** continua disponível para
+Master/Admin e não depende do cron.
+
+### 8.6.2 Validação S0 do contrato SGC
+
+O S0 depende da credencial BI da GTI e de acesso de rede à API. O roteiro
+sanitizado, as perguntas Q1–Q6 e os critérios de evidência estão em
+[`docs/S0_SGC.md`](docs/S0_SGC.md). Não registre token, senha ou PII nas
+evidências.
+
 ### 8.7 Rollback
 
 1. Use o histórico de deploys do Render para voltar ao deploy anterior.
@@ -833,6 +865,7 @@ Use o painel do Render para ver os logs do serviço. Verifique:
 | `docs/retrofit/loops.md` | Histórico do retrofit visual. |
 | `docs/sdd-dashboard-anual.md` | Regras do painel anual. |
 | `docs/SPEC_BI_SGC.md` | Requisitos, contrato e regras do BI de Chamados SGC. |
+| `docs/S0_SGC.md` | Roteiro sanitizado de validação do contrato SGC com a GTI. |
 | `docs/PLAN_BI_SGC.md` | Arquitetura, sync, modelo e segurança do BI SGC. |
 | `docs/TASKS_BI_SGC.md` | Ondas, gates e status da implementação do BI SGC. |
 | `docs/STATE_BI_SGC.md` | Ledger de progresso e evidências do BI SGC. |
