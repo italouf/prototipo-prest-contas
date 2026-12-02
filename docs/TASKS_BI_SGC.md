@@ -24,7 +24,7 @@
 ## Status desta entrega
 
 - L0: documentos criados; G0 registrado como pendente de aprovação humana.
-- L1/L2/L3/L4: **concluídos**; `manage.py test apps.sgc` → 90 testes verdes.
+- L1/L2/L3/L4: **concluídos**; `manage.py test apps.sgc` → 103 testes verdes.
 - Ajuste UX: solicitante com autocomplete e detalhe em modal nativo; E2E 6/6.
 - S0: **bloqueado** — não há credenciais GTI no ambiente; nenhuma chamada real foi feita.
 - L5: **concluído no que o ambiente permitiu** — `auditar_bi_sgc` exit 0;
@@ -32,7 +32,8 @@
   O estado de erro de API não tem E2E dedicado.
 - L7-T0: **concluído**; G7.0 aprovado com o mapa validado em 344 chamados
   (9 valores distintos, Outros=0, 0 divergências).
-- L7-T1..T4: **pendentes**; IDs deslocados para RF-BI-12/13/14,
+- L7-T1: **concluído**; `tests_kanban` 13 verdes (T27/T28 + divergência unitária).
+- L7-T2..T4: **pendentes**; IDs deslocados para RF-BI-12/13/14,
   RN-BI-08..11 e RNF-BI-08/09.
 - Tailwind: build falhou por `ERR_DLOPEN_FAILED` (lightningcss nativo ausente);
   a L7 usará classes já compiladas + `static/css/sgc.css`.
