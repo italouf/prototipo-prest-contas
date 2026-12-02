@@ -18,8 +18,8 @@ Atualizado em: 2026-12-02
 | L7-T0 delta Kanban | — | 1/3 | ✅ | SPEC v1.1/PLAN §8/TASKS L7/specs T27..T34; G7.0 aprovado | 2ec5ee5 |
 | L7-T1 kanban.py | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_kanban` → 13 passed | 5b8a84c |
 | L7-T2 filtros/contexto | 1 | 1/3 | ✅ | `coluna` + `visao` + `kanban` + queries; `tests_metrics`/`tests_views` verdes | 455cfe9 |
-| L7-T3 UI quadro/toggle | 1 | 1/3 | ✅ | toggle, quadro read-only, chip `coluna`; `apps.sgc` 116 verdes | pendente |
-| L7-T4 E2E/auditoria | 1 | 1/3 | ✅ | E2E 9/9; axe quadro; warnings `outros`/divergência; T34 baseline | pendente |
+| L7-T3 UI quadro/toggle | 1 | 1/3 | ✅ | toggle, quadro read-only, chip `coluna`; `apps.sgc` 116 verdes | 8ea43f3 |
+| L7-T4 E2E/auditoria | 1 | 1/3 | ✅ | E2E 9/9; axe quadro; warnings `outros`/divergência; T34 baseline | 8ea43f3 |
 | L6-T1 deploy | — | 0/3 | ⏳ | env vars no README/.env.example/render.yaml; smoke real pendente | — |
 
 **Verificações executadas**
