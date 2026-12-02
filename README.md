@@ -399,6 +399,11 @@ Notas:
 - O botão **Atualizar dados** faz o mesmo sync via `POST /bi/sgc/sincronizar/`
   e está restrito a Master/Admin. Leitura: Master, Admin, Liderança e Auditor.
   E-mails de solicitante/PO/técnico aparecem apenas para Master/Admin.
+- O filtro **Solicitante** é um combobox com autocomplete/sugestões; a busca é
+  parcial e não expõe e-mails. O endpoint interno é
+  `GET /bi/sgc/solicitantes/?q=...`.
+- O detalhe do chamado abre em um **modal nativo** acessível (`<dialog>`), com
+  fechamento por botão, `Esc` ou backdrop e retorno de foco para a linha.
 - `TempoAberto` da API é armazenado, mas não é usado em KPI enquanto a unidade
   não for confirmada pela GTI (S0). O painel calcula tempo de resolução e aging
   por `DataAbertura`/`DataFim`.

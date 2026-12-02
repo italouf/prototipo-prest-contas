@@ -4,6 +4,19 @@
 {% block content %}
 <div id="sgc-page" data-testid="page-bi-sgc">
   {% include 'sgc/_painel.html' %}
+
+  <dialog id="sgc-chamado-modal" data-testid="sgc-chamado-modal"
+          aria-labelledby="sgc-modal-titulo" aria-modal="true">
+    <header class="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
+      <h2 id="sgc-modal-titulo" class="font-display text-lg font-bold text-text">Detalhes do chamado</h2>
+      <button type="button" data-sgc-modal-close
+              class="rounded-md border border-border px-3 py-1.5 text-sm font-semibold text-text hover:bg-quiin-mist/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
+              aria-label="Fechar detalhes do chamado">Fechar</button>
+    </header>
+    <div id="sgc-modal-conteudo" class="sgc-modal-conteudo p-5" aria-live="polite" aria-busy="false">
+      <p class="text-sm text-text-muted">Selecione um chamado na tabela.</p>
+    </div>
+  </dialog>
 </div>
 <script src="{% static 'js/sgc_charts.js' %}" defer></script>
 {% endblock %}

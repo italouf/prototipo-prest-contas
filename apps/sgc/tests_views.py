@@ -172,6 +172,47 @@ class DashboardTests(SgcViewBase):
         self.assertContains(resposta, "desatualizados")
 
 
+class SolicitantesEndpointTests(SgcViewBase):
+    def setUp(self):
+        super().setUp()
+        criar_chamado(ocor_id=2, solicitante_nome="ARTUR ARAUJO MATOSO")
+        criar_chamado(ocor_id=3, solicitante_nome="ARTUR ARAUJO MATOSO")
+        criar_chamado(ocor_id=4, solicitante_nome="BEATRIZ FICTICIA")
+
+    def test_endpoint_retorna_nomes_com_contagem_e_sem_email(self):
+        self.client.force_login(self.master)
+        resposta = self.client.get(reverse("sgc:solicitantes"), {"q": "artur"})
+
+        self.assertEqual(resposta.status_code, 200)
+        resultados = resposta.json()["resultados"]
+        self.assertEqual(len(resultados), 1)
+        self.assertEqual(resultados[0]["nome"], "ARTUR ARAUJO MATOSO")
+        self.assertEqual(resultados[0]["total"], 2)
+        self.assertNotIn("email", resultados[0])
+
+    def test_endpoint_respeita_permissao_de_leitura(self):
+        self.client.force_login(self.auditor)
+        self.assertEqual(
+            self.client.get(reverse("sgc:solicitantes")).status_code, 200
+        )
+        self.client.force_login(self.focal)
+        self.assertEqual(
+            self.client.get(reverse("sgc:solicitantes")).status_code, 403
+        )
+
+    def test_endpoint_limita_a_doze_nomes(self):
+        for indice in range(15):
+            criar_chamado(ocor_id=100 + indice, solicitante_nome=f"Pessoa {indice:02d}")
+        self.client.force_login(self.master)
+        resposta = self.client.get(reverse("sgc:solicitantes"))
+        self.assertEqual(len(resposta.json()["resultados"]), 12)
+
+    def test_filtro_de_solicitante_no_dashboard(self):
+        self.client.force_login(self.master)
+        resposta = self.client.get(reverse("sgc:dashboard"), {"solicitante": "artur"})
+        self.assertEqual(resposta.context["kpis"]["total"], 2)
+
+
 class DrawerTests(SgcViewBase):
     def test_gestor_ve_emails_no_drawer(self):
         self.client.force_login(self.master)

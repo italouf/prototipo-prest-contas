@@ -29,7 +29,9 @@ Cada AC-BI referencia um caso `Txx`. A suíte Django fica em
 | T21 | Botão sync (mock) atualiza banner e auditoria/`SyncRun`. | `tests_views.SincronizacaoManualTests...` (inclui banner de sucesso no HTMX) | ✅ |
 | T22 | Banner stale por TTL. | `tests_metrics.ResumoTests.test_estado_stale_por_ttl` + `tests_views...test_banner_stale...` | ✅ |
 | T23 | `auditar_bi_sgc` exit 1 com invariante violada e exit 0 após seed. | `tests_commands.AuditarBiSgcTests...` + `SeedSgcDemoTests.test_seed_deixa_auditoria_verde` | ✅ |
-| T24 | E2E axe + navegação HTMX. | Playwright/axe (carregado, vazio, drawer, drill-down) | ✅ (erro de API sem E2E dedicado) |
+| T24 | E2E axe + navegação HTMX. | Playwright/axe (carregado, vazio, modal, drill-down) | ✅ (erro de API sem E2E dedicado) |
+| T25 | Filtro por solicitante com combobox/autocomplete, teclado e endpoint sem e-mail. | `tests_views.SolicitantesEndpointTests` + `tests/e2e/sgc/bi_sgc.spec.ts` | ✅ |
+| T26 | Detalhe em modal, fechamento por botão/Esc/backdrop e foco devolvido. | `tests/e2e/sgc/bi_sgc.spec.ts` | ✅ |
 
 **Nota de determinismo:** o client aceita `page_size` interno; os testes de
 fronteira usam `page_size=2`. Produção usa 500.

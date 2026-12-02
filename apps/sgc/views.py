@@ -6,11 +6,12 @@ import csv
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.http import HttpResponse
+from django.db.models import Count
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from apps.audit.services import registrar_auditoria
 from apps.core.permissions import (
@@ -92,6 +93,31 @@ def tabela(request):
     if not pode_ver_bi_sgc(request.user):
         return sem_permissao(request)
     return render(request, "sgc/_tabela.html", contexto_dashboard(request))
+
+
+@login_required
+@require_GET
+def solicitantes(request):
+    """Autocomplete de solicitantes; retorna apenas nomes e contagem."""
+    if not pode_ver_bi_sgc(request.user):
+        return JsonResponse({"erro": "Sem permissão."}, status=403)
+    consulta = Chamado.objects.exclude(solicitante_nome="")
+    termo = (request.GET.get("q") or "").strip()
+    if termo:
+        consulta = consulta.filter(solicitante_nome__icontains=termo)
+    linhas = (
+        consulta.values("solicitante_nome")
+        .annotate(total=Count("pk"))
+        .order_by("solicitante_nome")[:12]
+    )
+    return JsonResponse(
+        {
+            "resultados": [
+                {"nome": linha["solicitante_nome"], "total": linha["total"]}
+                for linha in linhas
+            ]
+        }
+    )
 
 
 @login_required

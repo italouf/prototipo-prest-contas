@@ -65,6 +65,14 @@ class FiltrosTests(MetricasBase):
         self.assertEqual(filtrar_chamados({"classificacao": "Incidente"}).count(), 3)
         self.assertEqual(filtrar_chamados({"status": "ABERTO"}).count(), 3)
 
+    def test_filtra_por_solicitante_parcial_e_case_insensitive(self):
+        self.chamados[1].solicitante_nome = "ARTUR ARAUJO MATOSO"
+        self.chamados[1].save(update_fields=["solicitante_nome"])
+
+        self.assertEqual(filtrar_chamados({"solicitante": "artur"}).count(), 1)
+        self.assertEqual(filtrar_chamados({"solicitante": "MATOSO"}).count(), 1)
+        self.assertEqual(filtrar_chamados({"solicitante": "inexistente"}).count(), 0)
+
     def test_busca_por_numero_ou_titulo(self):
         self.assertEqual(filtrar_chamados({"q": "SGC-00004"}).count(), 1)
         self.assertEqual(filtrar_chamados({"q": "antigo"}).count(), 1)

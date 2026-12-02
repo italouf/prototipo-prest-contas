@@ -46,9 +46,13 @@
       <tbody>
         {% for chamado in page_obj %}
         <tr class="cursor-pointer border-t border-border/60 align-top hover:bg-quiin-mist/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
-            hx-get="{% url 'sgc:chamado' chamado.ocor_id %}" hx-target="#sgc-drawer" hx-swap="innerHTML"
-            hx-trigger="click, keyup[key=='Enter']" hx-indicator="#sgc-drawer-indicator"
-            tabindex="0" role="button" aria-label="Abrir detalhes do chamado {{ chamado.numero }}">
+            hx-get="{% url 'sgc:chamado' chamado.ocor_id %}" hx-target="#sgc-modal-conteudo" hx-swap="innerHTML"
+            hx-trigger="click, keyup[key=='Enter']"
+            hx-on::before-request="window.quiinSgcAbrirModal(event)"
+            hx-on::response-error="window.quiinSgcErroModal()"
+            hx-on::send-error="window.quiinSgcErroModal()"
+            tabindex="0" role="button" aria-haspopup="dialog" aria-controls="sgc-chamado-modal"
+            aria-label="Abrir detalhes do chamado {{ chamado.numero }}">
           <td class="px-3 py-2 font-semibold text-text">{{ chamado.numero|default:"—" }}</td>
           <td class="px-3 py-2 text-text-muted">{{ chamado.data_abertura|date:"d/m/Y"|default:"—" }}</td>
           <td class="max-w-sm px-3 py-2 text-text">{{ chamado.titulo|default:"—" }}</td>
@@ -69,8 +73,6 @@
     </table>
   </div>
   {% endif %}
-
-  <div id="sgc-drawer-indicator" class="htmx-indicator px-4 py-2 text-xs text-text-muted">Carregando detalhe…</div>
 
   {% if page_obj.has_other_pages %}
   <nav class="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-sm" aria-label="Paginação dos chamados">

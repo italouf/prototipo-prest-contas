@@ -1,0 +1,38 @@
+/* BI SGC — modal nativo e estados auxiliares (sem dependência do build Tailwind). */
+#sgc-chamado-modal {
+  width: min(92vw, 64rem);
+  max-width: 64rem;
+  max-height: 90vh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.45);
+}
+
+#sgc-chamado-modal::backdrop {
+  background: rgb(0 0 0 / 0.62);
+}
+
+#sgc-chamado-modal .sgc-modal-conteudo {
+  max-height: calc(90vh - 4.25rem);
+  overflow-y: auto;
+}
+
+body.sgc-modal-aberto {
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  #sgc-chamado-modal {
+    width: 96vw;
+    max-height: 92vh;
+  }
+
+  #sgc-chamado-modal .sgc-modal-conteudo {
+    max-height: calc(92vh - 4.25rem);
+  }
+}

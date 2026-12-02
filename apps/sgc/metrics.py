@@ -75,6 +75,10 @@ def filtrar_chamados(params) -> QuerySet:
         if valor:
             qs = qs.filter(**{f"{campo}_nome" if campo == "tecnico" else campo: valor})
 
+    solicitante = _texto(params, "solicitante")
+    if solicitante:
+        qs = qs.filter(solicitante_nome__icontains=solicitante)
+
     status = _texto(params, "status").upper()
     if status in STATUS_VALIDOS:
         qs = qs.filter(status=status)
@@ -279,6 +283,7 @@ def resumo_dashboard(params, hoje: date | None = None) -> dict:
         "produto": _texto(params, "produto"),
         "andamento": _texto(params, "andamento"),
         "tecnico": _texto(params, "tecnico"),
+        "solicitante": _texto(params, "solicitante"),
         "status": _texto(params, "status").upper(),
         "q": _texto(params, "q"),
     }

@@ -51,12 +51,13 @@ de fim/base vazia). Teto de segurança: 200 páginas.
 | RF-BI-02 | Upsert por `OcorId`; repetir o sync não duplica nem perde registros. | T08 |
 | RF-BI-03 | KPIs: total, backlog, encerrados, cancelados (%), tempo médio de resolução e idade média do backlog. | T17 |
 | RF-BI-04 | Gráficos: aberturas×encerramentos/mês, aging, área, classificação, produto (top 10), andamento, técnicos. | T17/T18 |
-| RF-BI-05 | Filtros combináveis via querystring, HTMX sem reload e URL compartilhável. | T16/T17/T18 |
+| RF-BI-05 | Filtros combináveis via querystring, HTMX sem reload e URL compartilhável, incluindo solicitante com combobox/autocomplete. | T16/T17/T18/T25 |
 | RF-BI-06 | Clique em gráfico aplica filtro cruzado na tabela. | T20 |
 | RF-BI-07 | Tabela paginada/ordenável e CSV respeitando os filtros. | T17/T19 |
 | RF-BI-08 | Item “Chamados SGC” na sidebar somente para perfis autorizados; rota protegida no backend. | T13/T14/T15 |
 | RF-BI-09 | Botão “Atualizar dados” (POST), banner de última sync, stale por TTL e snapshot em caso de API fora do ar. | T21/T22 |
 | RF-BI-10 | Comandos `sincronizar_sgc`, `auditar_bi_sgc` e `seed_sgc_demo`. | T23 |
+| RF-BI-11 | Detalhe do chamado em modal nativo acessível, com foco preso, `Esc`/backdrop e retorno de foco. | T26 |
 
 ## 4. Requisitos não funcionais
 
@@ -65,7 +66,7 @@ de fim/base vazia). Teto de segurança: 200 páginas.
 | RNF-BI-01 | Credenciais e token só em ambiente/memória; nunca em log, banco, fixture ou prompt. |
 | RNF-BI-02 | Painel renderiza em ≤2s com 10k chamados; agregação no ORM/Python local. |
 | RNF-BI-03 | Timeouts 10s/60s; 3 tentativas com backoff em 5xx/rede; re-auth única em 401. |
-| RNF-BI-04 | Sem CDN; Chart.js vendorizado; axe-core sem violações nos estados vazio/carregado; o banner de erro de API é coberto por teste de template. |
+| RNF-BI-04 | Sem CDN; Chart.js vendorizado; axe-core sem violações nos estados vazio/carregado e no modal; o banner de erro de API é coberto por teste de template. |
 | RNF-BI-05 | Nenhum teste toca a API real; fixtures sintéticas/sanitizadas. |
 | RNF-BI-06 | Sync concorrente bloqueado (advisory lock no Postgres; cache no SQLite de dev). |
 | RNF-BI-07 | Sync manual com orçamento de 240s e timeout do Gunicorn de 300s; teto de páginas explícito (não silencioso). |

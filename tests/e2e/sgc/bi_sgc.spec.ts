@@ -9,7 +9,7 @@ async function login(page: Page, username = 'erica', password = 'erica123') {
 }
 
 test.describe('BI — Chamados SGC', () => {
-  test('gestor acessa, filtra e abre o drawer', async ({ page }) => {
+  test('gestor acessa, filtra e abre o modal do chamado', async ({ page }) => {
     await login(page);
     await page.getByTestId('sidebar').getByRole('link', { name: /Chamados SGC/ }).click();
 
@@ -24,10 +24,50 @@ test.describe('BI — Chamados SGC', () => {
 
     const linha = page.getByTestId('sgc-tabela').locator('tbody tr').first();
     await linha.click();
-    await expect(page.getByTestId('sgc-drawer-conteudo')).toBeVisible();
+    const modal = page.getByRole('dialog', { name: 'Detalhes do chamado' });
+    await expect(modal).toBeVisible();
     await expect(page.getByTestId('sgc-drawer-conteudo')).toContainText('Chamado SGC');
-    await page.getByRole('button', { name: 'Fechar detalhe do chamado' }).click();
-    await expect(page.getByTestId('sgc-drawer-conteudo')).toHaveCount(0);
+
+    const a11y = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(a11y.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? ''))).toEqual([]);
+
+    await modal.getByRole('button', { name: 'Fechar detalhes do chamado' }).click();
+    await expect(modal).toBeHidden();
+    await expect(page.locator('#sgc-drawer')).toHaveCount(0);
+    await expect(linha).toBeFocused();
+  });
+
+  test('filtro de solicitante usa combobox com autocomplete', async ({ page }) => {
+    await login(page);
+    await page.goto('/bi/sgc/');
+    const entrada = page.locator('#sgc-solicitante');
+    await entrada.fill('Solicitante Fictício');
+    const lista = page.getByRole('listbox', { name: 'Solicitantes encontrados' });
+    await expect(lista).toBeVisible();
+    await expect(lista.getByRole('option').first()).toBeVisible();
+    await entrada.press('Enter');
+    const nome = await entrada.inputValue();
+    expect(nome.length).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(page).toHaveURL(/solicitante=/);
+    await expect(page.getByTestId('sgc-tabela')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Limpar solicitante' }).click();
+    await expect(entrada).toHaveValue('');
+  });
+
+  test('modal fecha com Escape e devolve o foco à linha', async ({ page }) => {
+    await login(page);
+    await page.goto('/bi/sgc/');
+    const linha = page.getByTestId('sgc-tabela').locator('tbody tr').first();
+    await linha.click();
+    const modal = page.getByRole('dialog', { name: 'Detalhes do chamado' });
+    await expect(modal).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+    await expect(linha).toBeFocused();
   });
 
   test('drill-down de gráfico aplica o filtro cruzado', async ({ page }) => {
@@ -45,7 +85,9 @@ test.describe('BI — Chamados SGC', () => {
       return { x: (barra.base + barra.x) / 2, y: barra.y, rotulo: chart.data.labels[0] };
     });
     await page.locator('#sgc-grafico-area').click({ position: { x: alvo.x, y: alvo.y } });
-    await expect(page).toHaveURL(new RegExp(`area=${encodeURIComponent(alvo.rotulo)}`));
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get('area'))
+      .toBe(alvo.rotulo);
     await expect(page.getByTestId('sgc-tabela')).toContainText(alvo.rotulo);
   });
 

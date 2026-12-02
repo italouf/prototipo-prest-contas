@@ -322,3 +322,15 @@
     por isso o deploy de produção usa Postgres e o cron deve ser único.
 12. **Histórico**: o repo não tinha `requests`; a dependência foi adicionada.
     Nenhuma outra dependência de runtime foi introduzida.
+
+## Ajustes de UX — BI SGC (2026-12-02)
+
+1. **Solicitante**: filtro por nome com `icontains` (parcial, case-insensitive)
+   e combobox Alpine.js acessível. O endpoint `GET /bi/sgc/solicitantes/`
+   retorna no máximo 12 nomes e contagens e **não retorna e-mails**.
+2. **Modal**: o detalhe do chamado usa `<dialog>` nativo, com foco preso,
+   `Esc`, clique no backdrop, retorno de foco à linha e conteúdo reutilizado de
+   `_drawer.html`. O modal fica fora de `#sgc-painel` para sobreviver aos swaps
+   de filtro.
+3. **Sem dependência nova**: combobox e modal usam Alpine/HTMX já existentes;
+   `sgc_filters.js` e `sgc_modal.js` são carregados no shell base.
