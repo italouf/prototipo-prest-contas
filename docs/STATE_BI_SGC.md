@@ -11,9 +11,9 @@ Atualizado em: 2026-12-02
 | L3-T1 metrics/views | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_metrics apps.sgc.tests_views` → 17 + 25 passed | 4ba6b58 |
 | L3-T2 comandos | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_commands` → 9 passed; `tests_admin` → 3 passed | 4ba6b58 |
 | L4-T1 UI/sidebar | 1 | 1/3 | ✅ | `manage.py test apps.sgc` → 85 passed; item da sidebar testado | 4ba6b58 |
-| L4-T2 Solicitante autocomplete | 1 | 1/3 | ✅ | endpoint JSON, combobox Alpine, filtro parcial; `tests_views.SolicitantesEndpointTests` | pendente |
-| L4-T3 Detalhe em modal | 1 | 1/3 | ✅ | `<dialog>` nativo, foco/Esc/backdrop, conteúdo reutilizado | pendente |
-| L5-T1 E2E/axe | 1 | 1/3 | ✅ | `npx playwright test --config=playwright.sgc.config.ts` → 6 passed; axe carregado/vazio/modal 0 critical/serious | pendente |
+| L4-T2 Solicitante autocomplete | 1 | 1/3 | ✅ | endpoint JSON, combobox Alpine, filtro parcial; `tests_views.SolicitantesEndpointTests` | 4066707 |
+| L4-T3 Detalhe em modal | 1 | 1/3 | ✅ | `<dialog>` nativo, foco/Esc/backdrop, conteúdo reutilizado | 4066707 |
+| L5-T1 E2E/axe | 1 | 1/3 | ✅ | `npx playwright test --config=playwright.sgc.config.ts` → 6 passed; axe carregado/vazio/modal 0 critical/serious | 4066707 |
 | L5-T2 auditoria | 1 | 1/3 | ✅ | `manage.py auditar_bi_sgc` → exit 0 (24 chamados, 0 divergências) | 4ba6b58 |
 | L6-T1 deploy | — | 0/3 | ⏳ | env vars no README/.env.example/render.yaml; smoke real pendente | — |
 
