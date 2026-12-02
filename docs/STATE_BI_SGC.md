@@ -1,6 +1,6 @@
 # STATE — BI SGC
 
-SPEC: v1.1 (delta Kanban) | Gate atual: G7.2 concluído | Onda: L7-T2 concluída
+SPEC: v1.1 (Kanban) | Gate atual: G7.4 concluído | Onda: L7 concluída
 Atualizado em: 2026-12-02
 
 | Tarefa | Loop | Tentativas | Status | Evidência (comando → resultado) | Commit |
@@ -18,8 +18,8 @@ Atualizado em: 2026-12-02
 | L7-T0 delta Kanban | — | 1/3 | ✅ | SPEC v1.1/PLAN §8/TASKS L7/specs T27..T34; G7.0 aprovado | 2ec5ee5 |
 | L7-T1 kanban.py | 1 | 1/3 | ✅ | `manage.py test apps.sgc.tests_kanban` → 13 passed | 5b8a84c |
 | L7-T2 filtros/contexto | 1 | 1/3 | ✅ | `coluna` + `visao` + `kanban` + queries; `tests_metrics`/`tests_views` verdes | 455cfe9 |
-| L7-T3 UI quadro/toggle | — | 0/3 | ⏳ | `_alternar_visao.html`, `_quadro.html`; T31/T33 | — |
-| L7-T4 E2E/auditoria | — | 0/3 | ⏳ | T29/T31/T32/T33/T34; warnings | — |
+| L7-T3 UI quadro/toggle | 1 | 1/3 | ✅ | toggle, quadro read-only, chip `coluna`; `apps.sgc` 116 verdes | pendente |
+| L7-T4 E2E/auditoria | 1 | 1/3 | ✅ | E2E 9/9; axe quadro; warnings `outros`/divergência; T34 baseline | pendente |
 | L6-T1 deploy | — | 0/3 | ⏳ | env vars no README/.env.example/render.yaml; smoke real pendente | — |
 
 **Verificações executadas**
@@ -30,11 +30,12 @@ Atualizado em: 2026-12-02
 - `manage.py seed_sgc_demo` 2× → `24 criados, 0 atualizados` e depois
   `0 criados, 24 atualizados` (idempotente).
 - `manage.py auditar_bi_sgc` → exit 0.
-- `manage.py test apps.sgc` → 112 testes, OK (inclui seed→auditoria, orçamento
-  de tempo, banners PARCIAL/ERRO, admin sem PII, CSV injection, solicitante,
-  modal e o Kanban L7-T1/T2).
-- `npx playwright test --config=playwright.sgc.config.ts` → 6 testes, OK
-  (clique real em barra do Chart.js, combobox de solicitante e modal com foco).
+- `manage.py test apps.sgc` → 118 testes, OK (inclui Kanban L7-T1..T4,
+  warnings de auditoria e regressões de Tabela).
+- `npx playwright test --config=playwright.sgc.config.ts` → 9 testes, OK
+  (toggle Tabela|Quadro, quadro read-only/Enter, axe carregado/vazio).
+- `manage.py auditar_bi_sgc` → exit 0 (344 chamados; 0 avisos de `outros` ou
+  divergência na base atual).
 - G7.0: base local com 344 chamados, 9 valores de `Andamento`, todos cobertos
   pelo mapa v1.1; `Outros=0`; 0 divergências entre andamento terminal e status.
 
@@ -58,8 +59,9 @@ Atualizado em: 2026-12-02
 
 ## Próximo passo
 
-1. Implementar **L7-T1** (`kanban.py` + `tests_kanban.py`) após o G7.0 aprovado.
-2. Seguir L7-T2, L7-T3 e L7-T4 com TDD/regressão e E2E.
-3. Executar o S0 com a GTI (payloads sanitizados) e configurar as credenciais no
+1. Fechar L7 com commit final, revisão e atualização do README.
+2. Executar o S0 com a GTI (payloads sanitizados) e configurar as credenciais no
    Render para o smoke real.
+3. Rodar `tailwind build --force` em ambiente com `lightningcss` disponível;
+   a UI atual usa classes compiladas + `sgc.css`.
 4. Se o schema de auth divergir, abrir SPEC v1.2 antes de ajustar o client.

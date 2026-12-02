@@ -69,6 +69,8 @@
         hx-get="{% url 'sgc:dashboard' %}" hx-target="#sgc-painel" hx-select="#sgc-painel"
         hx-swap="outerHTML" hx-push-url="true" hx-indicator="#sgc-filter-indicator"
         aria-label="Filtros do BI de chamados SGC">
+    {% if visao == 'quadro' %}<input type="hidden" name="visao" value="quadro">{% endif %}
+    {% if filtros.coluna %}<input type="hidden" name="coluna" value="{{ filtros.coluna }}">{% endif %}
     <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
       <label class="text-sm font-semibold text-text">Abertura de
         <input type="date" name="de" value="{{ filtros.de }}"
@@ -247,7 +249,11 @@
     Clique em uma barra dos gráficos de área, classificação, andamento, produto ou técnico para aplicar o filtro cruzado.
   </div>
 
-  {% include 'sgc/_tabela.html' %}
+  {% if visao == 'quadro' %}
+    {% include 'sgc/_quadro.html' %}
+  {% else %}
+    {% include 'sgc/_tabela.html' %}
+  {% endif %}
 
   {{ serie_mensal|json_script:"sgc-dados-mensal" }}
   {{ aging|json_script:"sgc-dados-aging" }}

@@ -14,6 +14,7 @@
         ativo: -1,
         carregando: false,
         erro: false,
+        selecionando: false,
         controle: null,
 
         get ativoId() {
@@ -46,7 +47,7 @@
         },
 
         buscar: async function () {
-          if (!this.url) return;
+          if (!this.url || this.selecionando) return;
           if (this.controle) this.controle.abort();
           var controlador = new AbortController();
           this.controle = controlador;
@@ -105,8 +106,14 @@
 
         selecionar: function (indice) {
           if (indice < 0 || indice >= this.resultados.length) return;
+          if (this.controle) this.controle.abort();
+          this.selecionando = true;
           this.texto = this.resultados[indice].nome;
           this.fechar();
+          var self = this;
+          setTimeout(function () {
+            self.selecionando = false;
+          }, 50);
         },
 
         selecionarAtivo: function () {

@@ -404,6 +404,9 @@ Notas:
   `GET /bi/sgc/solicitantes/?q=...`.
 - O detalhe do chamado abre em um **modal nativo** acessível (`<dialog>`), com
   fechamento por botão, `Esc` ou backdrop e retorno de foco para a linha.
+- A área de detalhe alterna entre **Tabela** e **Quadro** (`visao=quadro`). O
+  quadro é somente leitura, com colunas canônicas, no máximo 12 cards por coluna
+  e “Ver todos” para a Tabela com `coluna=<slug>`; não há drag-and-drop.
 - `TempoAberto` da API é armazenado, mas não é usado em KPI enquanto a unidade
   não for confirmada pela GTI (S0). O painel calcula tempo de resolução e aging
   por `DataAbertura`/`DataFim`.

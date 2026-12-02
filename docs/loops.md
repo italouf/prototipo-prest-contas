@@ -39,22 +39,24 @@
 | BI-L4 | Painel, Chart.js, HTMX, drawer/Modal e sidebar | ✅ | `apps.sgc` 103 verdes; item oculto sem permissão |
 | BI-L5 | `auditar_bi_sgc`, regressão e E2E/axe | ✅ | Comando exit 0; Playwright 6/6; axe 0 serious |
 | BI-L6 | Env vars, cron e smoke de produção | ⏳ | Smoke com dados reais |
-| BI-L7 | Kanban somente leitura (delta SDD + implementação T1..T4) | 🟡 | T0 ✅ (G7.0); T1 ✅ (13 testes); T2 ✅ (contexto/filtros); T3..T4 pendentes |
+| BI-L7 | Kanban somente leitura (delta SDD + implementação T1..T4) | ✅ | T0..T4 concluídos; 118 testes; E2E 9/9; axe 0 serious |
 
 **Evidências (2026-11-30):**
 
-- `manage.py test apps.sgc` → 112 testes, OK (90 anteriores + 22 do kanban).
+- `manage.py test apps.sgc` → 118 testes, OK (90 anteriores + 28 do kanban).
 - `manage.py auditar_bi_sgc` → exit 0 (24 chamados fictícios, 0 divergências).
 - `manage.py seed_sgc_demo` 2× → 24 criados/0 atualizados; 0 criados/24
   atualizados.
-- `npx playwright test --config=playwright.sgc.config.ts` → 6 testes, OK;
-  axe sem violações critical/serious nos estados carregado, vazio e modal.
+- `npx playwright test --config=playwright.sgc.config.ts` → 9 testes, OK;
+  axe sem violações critical/serious nos estados carregado, vazio, modal e quadro.
 - `manage.py tailwind build --force` → falhou por `ERR_DLOPEN_FAILED`
   (lightningcss nativo); templates restringidos ao CSS já compilado.
 - `apps.core.tests_navegacao` → 3 falhas e 1 erro pré-existentes no HEAD,
   sem relação com o grupo “Painéis”.
 - G7.0 do Kanban (2026-12-02): mapa aprovado com 344 chamados reais, 9 valores
-  de `Andamento` cobertos, Outros=0 e 0 divergências; T27..T34 documentados.
+  de `Andamento` cobertos, Outros=0 e 0 divergências; T27..T34 implementados.
+- `auditar_bi_sgc` → exit 0; warnings de `outros`/divergência não alteram o
+  exit code. A regressão de navegação mantém as 4 falhas legadas do baseline.
 
 O S0 permanece bloqueado por ausência das credenciais GTI; nenhuma chamada real
 à API foi feita. A L7-T0 (delta documental do Kanban) foi concluída; a

@@ -230,6 +230,44 @@ class VisaoKanbanTests(SgcViewBase):
         self.assertEqual(resposta.context["coluna_rotulo"], "Concluído")
         self.assertNotIn("coluna=", resposta.context["query_sem_coluna"])
 
+    def test_quadro_renderiza_colunas_toggle_e_sem_drag(self):
+        self.client.force_login(self.master)
+        resposta = self.client.get(reverse("sgc:dashboard"), {"visao": "quadro"})
+
+        self.assertContains(resposta, 'data-testid="sgc-quadro"')
+        self.assertContains(resposta, 'data-testid="sgc-visao-toggle"')
+        for rotulo in ("Fila", "Em andamento", "Aguardando", "Concluído", "Cancelado"):
+            self.assertContains(resposta, rotulo)
+        self.assertNotContains(resposta, 'data-testid="sgc-tabela"')
+        self.assertNotContains(resposta, "draggable=")
+
+    def test_tabela_default_renderiza_toggle(self):
+        self.client.force_login(self.master)
+        resposta = self.client.get(reverse("sgc:dashboard"))
+        self.assertContains(resposta, 'data-testid="sgc-tabela"')
+        self.assertContains(resposta, 'data-testid="sgc-visao-toggle"')
+        self.assertNotContains(resposta, 'data-testid="sgc-quadro"')
+
+    def test_coluna_na_tabela_renderiza_chip(self):
+        criar_chamado(
+            ocor_id=9,
+            numero="SGC-00009",
+            andamento="Concluído",
+            status=Chamado.Status.ENCERRADO,
+            data_fim=timezone.make_aware(datetime(2026, 11, 25, 9, 0)),
+        )
+        self.client.force_login(self.master)
+        resposta = self.client.get(reverse("sgc:dashboard"), {"coluna": "concluido"})
+        self.assertContains(resposta, "Coluna: Concluído")
+        self.assertContains(resposta, 'name="coluna"')
+
+    def test_quadro_remove_input_de_coluna(self):
+        self.client.force_login(self.master)
+        resposta = self.client.get(
+            reverse("sgc:dashboard"), {"visao": "quadro", "coluna": "concluido"}
+        )
+        self.assertNotContains(resposta, 'name="coluna"')
+
     def test_coluna_invalida_e_ignorada(self):
         self.client.force_login(self.master)
         resposta = self.client.get(reverse("sgc:dashboard"), {"coluna": "inexistente"})

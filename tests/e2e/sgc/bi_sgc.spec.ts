@@ -91,6 +91,67 @@ test.describe('BI — Chamados SGC', () => {
     await expect(page.getByTestId('sgc-tabela')).toContainText(alvo.rotulo);
   });
 
+  test('alterna entre Tabela e Quadro preservando filtros', async ({ page }) => {
+    await login(page);
+    await page.goto('/bi/sgc/');
+    await expect(page.getByTestId('sgc-tabela')).toBeVisible();
+
+    await page.locator('select[name="area"]').selectOption('Infraestrutura');
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(page).toHaveURL(/area=Infraestrutura/);
+
+    await page.getByRole('link', { name: 'Quadro' }).click();
+    await expect(page).toHaveURL(/visao=quadro/);
+    await expect(page).toHaveURL(/area=Infraestrutura/);
+    await expect(page.getByTestId('sgc-quadro')).toBeVisible();
+    await expect(page.getByTestId('sgc-tabela')).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Tabela' }).click();
+    await expect(page).not.toHaveURL(/visao=quadro/);
+    await expect(page).toHaveURL(/area=Infraestrutura/);
+    await expect(page.getByTestId('sgc-tabela')).toBeVisible();
+  });
+
+  test('quadro é somente leitura e abre o modal por clique ou Enter', async ({ page }) => {
+    await login(page);
+    await page.goto('/bi/sgc/?visao=quadro');
+    const quadro = page.getByTestId('sgc-quadro');
+    await expect(quadro).toBeVisible();
+    await expect(page.locator('[draggable], [dragstart], [ondragstart]')).toHaveCount(0);
+
+    const card = quadro.getByRole('button').first();
+    await card.focus();
+    await card.press('Enter');
+    const modal = page.getByRole('dialog', { name: 'Detalhes do chamado' });
+    await expect(modal).toBeVisible();
+    await expect(modal.getByTestId('sgc-drawer-conteudo')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+    await expect(card).toBeFocused();
+  });
+
+  test('quadro carregado e vazio não têm violações sérias', async ({ page }) => {
+    await login(page);
+    await page.goto('/bi/sgc/?visao=quadro');
+    await expect(page.getByTestId('sgc-quadro')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Fila' })).toBeVisible();
+
+    const carregado = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(carregado.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? ''))).toEqual([]);
+
+    await page.locator('input[name="q"]').fill('SEM-QUADRO-SGC-E2E');
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(page.getByTestId('sgc-quadro')).toBeVisible();
+    await expect(page.getByText('Nenhum chamado nesta coluna.').first()).toBeVisible();
+
+    const vazio = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(vazio.violations.filter((v) => ['critical', 'serious'].includes(v.impact ?? ''))).toEqual([]);
+  });
+
   test('ponto focal não acessa o módulo nem vê o item no menu', async ({ page }) => {
     await login(page, 'focal_pdi', 'focal123');
     await expect(page.getByTestId('sidebar')).not.toContainText('Chamados SGC');

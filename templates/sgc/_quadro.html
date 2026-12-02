@@ -1,0 +1,95 @@
+{% load core_extras %}
+<section class="rounded-xl border border-border bg-surface-2 shadow-sm"
+         aria-labelledby="sgc-quadro-titulo" data-testid="sgc-quadro">
+  <header class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+    <div>
+      <h2 id="sgc-quadro-titulo" class="font-display text-base font-bold text-text">Chamados no filtro</h2>
+      <p class="text-xs text-text-muted">
+        {{ kpis.total }} registro{{ kpis.total|pluralize }} ·
+        <span>🔒 Espelho do SGC — somente leitura</span>
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      {% include 'sgc/_alternar_visao.html' %}
+      <a href="{% url 'sgc:exportar' %}?{{ query_sem_visao }}"
+         class="inline-flex items-center gap-2 rounded-md border border-border bg-transparent px-3 py-2 text-sm font-semibold text-text hover:bg-quiin-mist/40 dark:hover:bg-white/5">
+        <span aria-hidden="true">↓</span> Exportar CSV
+      </a>
+    </div>
+  </header>
+
+  <div class="sgc-quadro-scroll" tabindex="0" role="region" aria-label="Quadro de chamados">
+    <div class="sgc-quadro-colunas">
+      {% for coluna in kanban %}
+      <section class="sgc-quadro-coluna flex flex-col rounded-xl border border-border bg-surface"
+               aria-labelledby="sgc-coluna-{{ coluna.slug }}"
+               data-testid="sgc-quadro-coluna-{{ coluna.slug }}">
+        <header class="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+          <h3 id="sgc-coluna-{{ coluna.slug }}" class="font-display text-sm font-bold text-text">{{ coluna.rotulo }}</h3>
+          <span class="rounded-full border border-border bg-surface-2 px-2 py-0.5 text-xs font-semibold text-text-muted">{{ coluna.total }}</span>
+        </header>
+
+        <ul role="list" class="flex-1 space-y-2 p-2">
+          {% for card in coluna.cards %}
+          <li>
+            <button type="button"
+                    class="w-full rounded-lg border border-border bg-surface-2 p-3 text-left transition-colors hover:bg-quiin-mist/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/60"
+                    hx-get="{% url 'sgc:chamado' card.ocor_id %}"
+                    hx-target="#sgc-modal-conteudo" hx-swap="innerHTML"
+                    hx-on::before-request="window.quiinSgcAbrirModal(event)"
+                    hx-on::response-error="window.quiinSgcErroModal()"
+                    hx-on::send-error="window.quiinSgcErroModal()"
+                    aria-haspopup="dialog" aria-controls="sgc-chamado-modal"
+                    aria-label="Abrir detalhes do chamado {{ card.numero }}">
+              <span class="flex items-start justify-between gap-2">
+                <span class="text-sm font-semibold text-text">{{ card.numero|default:"—" }}</span>
+                {% if card.divergente %}
+                <span class="text-xs text-status-pendente-texto" title="Andamento diverge do status derivado" aria-label="Divergência entre andamento e status">⚠</span>
+                {% endif %}
+              </span>
+              <span class="sgc-card-titulo mt-1 block text-sm font-medium text-text">{{ card.titulo|default:"Sem título" }}</span>
+              <span class="mt-2 flex flex-wrap gap-1 text-xs">
+                <span class="rounded-full border border-border bg-quiin-mist/40 px-2 py-0.5 text-text-muted">{{ card.area|default:"—" }}</span>
+                <span class="rounded-full border border-border bg-quiin-mist/40 px-2 py-0.5 text-text-muted">{{ card.classificacao|default:"—" }}</span>
+              </span>
+              <span class="mt-2 block truncate text-xs text-text-muted">{{ card.tecnico_nome|default:"Sem técnico" }}</span>
+              {% if coluna.terminal %}
+              <span class="mt-2 block text-xs text-text-muted">
+                {% if card.data_fim %}Encerrado em {{ card.data_fim|date:"d/m/Y" }}
+                {% elif card.data_cancelamento %}Cancelado em {{ card.data_cancelamento|date:"d/m/Y" }}
+                {% else %}Sem data terminal{% endif %}
+              </span>
+              {% else %}
+              <span class="mt-2 inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs font-semibold
+                {% if card.dias is not None and card.dias > 30 %}text-red-700
+                {% elif card.dias is not None and card.dias > 15 %}text-status-pendente-texto
+                {% else %}text-text-muted{% endif %}">
+                {% if card.dias is not None %}{{ card.dias }}d{% else %}—{% endif %}
+              </span>
+              {% endif %}
+            </button>
+          </li>
+          {% empty %}
+          <li class="px-3 py-6 text-center text-xs text-text-muted">Nenhum chamado nesta coluna.</li>
+          {% endfor %}
+        </ul>
+
+        {% if coluna.total %}
+        <footer class="border-t border-border p-2">
+          <a href="?{{ query_sem_visao }}&coluna={{ coluna.slug }}"
+             hx-get="{% url 'sgc:dashboard' %}?{{ query_sem_visao }}&coluna={{ coluna.slug }}"
+             hx-target="#sgc-painel" hx-select="#sgc-painel" hx-swap="outerHTML" hx-push-url="true"
+             class="inline-flex w-full items-center justify-center rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-text hover:bg-quiin-mist/40">
+            Ver todos ({{ coluna.total }}) →
+          </a>
+        </footer>
+        {% endif %}
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+
+  <p class="border-t border-border px-4 py-3 text-xs text-text-muted">
+    Espelho somente leitura do SGC. Abra um card para ver o detalhe completo.
+  </p>
+</section>

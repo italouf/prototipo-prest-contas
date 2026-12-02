@@ -1,0 +1,21 @@
+<div class="inline-flex items-center gap-1 rounded-md border border-border bg-surface p-1.5"
+     role="group" aria-label="Visualização do detalhe" data-testid="sgc-visao-toggle">
+  <a href="?{{ query_sem_visao }}"
+     hx-get="{% url 'sgc:dashboard' %}?{{ query_sem_visao }}"
+     hx-target="#sgc-painel" hx-select="#sgc-painel" hx-swap="outerHTML" hx-push-url="true"
+     class="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold transition-colors
+     {% if visao == 'tabela' %}bg-quiin-navy text-white{% else %}text-text-muted hover:text-text{% endif %}"
+     {% if visao == 'tabela' %}aria-current="page"{% endif %}
+     aria-label="Visualizar chamados em tabela">
+    Tabela
+  </a>
+  <a href="?{{ query_sem_visao }}&visao=quadro"
+     hx-get="{% url 'sgc:dashboard' %}?{{ query_sem_visao }}&visao=quadro"
+     hx-target="#sgc-painel" hx-select="#sgc-painel" hx-swap="outerHTML" hx-push-url="true"
+     class="inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-semibold transition-colors
+     {% if visao == 'quadro' %}bg-quiin-navy text-white{% else %}text-text-muted hover:text-text{% endif %}"
+     {% if visao == 'quadro' %}aria-current="page"{% endif %}
+     aria-label="Visualizar chamados em quadro">
+    Quadro
+  </a>
+</div>

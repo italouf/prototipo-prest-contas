@@ -48,6 +48,30 @@ class AuditarBiSgcTests(TestCase):
         call_command("auditar_bi_sgc", stdout=saida)
         self.assertIn("OK", saida.getvalue())
 
+    def test_auditoria_avisa_andamento_desconhecido_sem_exit_code(self):
+        Chamado.objects.create(
+            ocor_id=3,
+            status=Chamado.Status.ABERTO,
+            andamento="Status novo da API",
+            data_abertura=timezone.make_aware(datetime(2026, 11, 1, 9, 0)),
+        )
+        saida = StringIO()
+        call_command("auditar_bi_sgc", stdout=saida)
+        self.assertIn("andamento-desconhecido", saida.getvalue())
+        self.assertIn("Status novo da API", saida.getvalue())
+
+    def test_auditoria_avisa_divergencia_sem_exit_code(self):
+        Chamado.objects.create(
+            ocor_id=4,
+            status=Chamado.Status.ABERTO,
+            andamento="Concluído",
+            data_abertura=timezone.make_aware(datetime(2026, 11, 1, 9, 0)),
+        )
+        saida = StringIO()
+        call_command("auditar_bi_sgc", stdout=saida)
+        self.assertIn("divergencia-andamento-status", saida.getvalue())
+        self.assertIn("4", saida.getvalue())
+
     def test_auditoria_falha_com_status_divergente(self):
         Chamado.objects.create(
             ocor_id=2,

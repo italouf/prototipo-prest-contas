@@ -18,13 +18,13 @@
 | L7-T0 | SPEC v1.1, PLAN (§8), TASKS, STATE e `specs/bi-sgc.md` T27..T34; IDs deslocados. | **G7.0:** mapa de colunas aprovado (✅ 2026-12-02). |
 | L7-T1 | `apps/sgc/kanban.py` + `tests_kanban.py` (T27/T28/T32 unitário). | **G7.1:** `test apps.sgc.tests_kanban` verde. |
 | L7-T2 | `metrics.filtrar_chamados` + `resumo_dashboard` (`filtros.coluna`) + `views.contexto_dashboard` (`visao`, `kanban`, queries); testes T29/T30. | **G7.2:** `apps.sgc` verde; `urls.py` intocado; Tabela default sem mudança funcional. |
-| L7-T3 | `_alternar_visao.html`, `_quadro.html`, include condicional, chip/hidden `coluna`; classes compiladas + `sgc.css`. | **G7.3:** Django verde; navegação sem novas falhas; sem drag. |
-| L7-T4 | E2E T29/T31/T33, warnings de `auditar_bi_sgc`, T34 e STATE/loops/decisoes. | **G7.4:** suíte + E2E + axe verdes; zero rotas/migrations/dependências novas. |
+| L7-T3 | `_alternar_visao.html`, `_quadro.html`, include condicional, chip/hidden `coluna`; classes compiladas + `sgc.css`. | **G7.3:** ✅ Django verde; navegação sem novas falhas; sem drag. |
+| L7-T4 | E2E T29/T31/T33, warnings de `auditar_bi_sgc`, T34 e STATE/loops/decisoes. | **G7.4:** ✅ suíte 118 + E2E 9 + axe; zero rotas/migrations/dependências novas. |
 
 ## Status desta entrega
 
 - L0: documentos criados; G0 registrado como pendente de aprovação humana.
-- L1/L2/L3/L4: **concluídos**; `manage.py test apps.sgc` → 112 testes verdes.
+- L1/L2/L3/L4: **concluídos**; `manage.py test apps.sgc` → 118 testes verdes.
 - Ajuste UX: solicitante com autocomplete e detalhe em modal nativo; E2E 6/6.
 - S0: **bloqueado** — não há credenciais GTI no ambiente; nenhuma chamada real foi feita.
 - L5: **concluído no que o ambiente permitiu** — `auditar_bi_sgc` exit 0;
@@ -35,8 +35,10 @@
 - L7-T1: **concluído**; `tests_kanban` 13 verdes (T27/T28 + divergência unitária).
 - L7-T2: **concluído**; `coluna`, `visao`, `kanban`, `query_sem_visao` e
   `query_sem_coluna` cobertos por `tests_metrics`/`tests_views`.
-- L7-T3..T4: **pendentes**; IDs deslocados para RF-BI-12/13/14,
-  RN-BI-08..11 e RNF-BI-08/09.
+- L7-T3: **concluído**; toggle Tabela|Quadro, partial do quadro, chip de
+  `coluna`, classes compiladas + `sgc.css` (sem build Tailwind).
+- L7-T4: **concluído**; E2E 9/9, axe no quadro carregado/vazio, warnings de
+  auditoria para `outros`/divergência e baseline de navegação mantido.
 - Tailwind: build falhou por `ERR_DLOPEN_FAILED` (lightningcss nativo ausente);
   a L7 usará classes já compiladas + `static/css/sgc.css`.
 - T34: baseline de `apps.core.tests_navegacao` tem 4 falhas legadas; o gate é

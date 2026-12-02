@@ -5,10 +5,22 @@
       <h2 id="sgc-tabela-titulo" class="font-display text-base font-bold text-text">Chamados no filtro</h2>
       <p class="text-xs text-text-muted">{{ page_obj.paginator.count }} registro{{ page_obj.paginator.count|pluralize }} · página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</p>
     </div>
-    <a href="{% url 'sgc:exportar' %}?{{ query_sem_page }}"
-       class="inline-flex items-center gap-2 rounded-md border border-border bg-transparent px-3 py-2 text-sm font-semibold text-text hover:bg-quiin-mist/40 dark:hover:bg-white/5">
-      <span aria-hidden="true">↓</span> Exportar CSV
-    </a>
+    <div class="flex flex-wrap items-center gap-2">
+      {% if filtros.coluna and coluna_rotulo %}
+      <a href="?{{ query_sem_coluna }}"
+         hx-get="{% url 'sgc:dashboard' %}?{{ query_sem_coluna }}"
+         hx-target="#sgc-painel" hx-select="#sgc-painel" hx-swap="outerHTML" hx-push-url="true"
+         class="inline-flex items-center gap-1 rounded-full border border-border bg-quiin-mist/40 px-3 py-1.5 text-xs font-semibold text-text hover:bg-quiin-mist/40"
+         aria-label="Remover filtro da coluna {{ coluna_rotulo }}">
+        Coluna: {{ coluna_rotulo }} <span aria-hidden="true">×</span>
+      </a>
+      {% endif %}
+      {% include 'sgc/_alternar_visao.html' %}
+      <a href="{% url 'sgc:exportar' %}?{{ query_sem_page }}"
+         class="inline-flex items-center gap-2 rounded-md border border-border bg-transparent px-3 py-2 text-sm font-semibold text-text hover:bg-quiin-mist/40 dark:hover:bg-white/5">
+        <span aria-hidden="true">↓</span> Exportar CSV
+      </a>
+    </div>
   </header>
 
   {% if not page_obj.object_list %}

@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Count
 from django.utils import timezone
 
+from apps.sgc.kanban import coluna_de, divergente
 from apps.sgc.models import Chamado, SyncRun
 from apps.sgc.sync import derivar_status
 
@@ -20,6 +21,10 @@ class Command(BaseCommand):
             self.stdout.write(f"[{'OK ' if ok else 'FALHA'}] {nome} {detalhe}".rstrip())
             if not ok:
                 falhas.append(nome)
+
+        def avisar(nome, detalhe=""):
+            avisos.append(nome)
+            self.stdout.write(f"[AVISO] {nome} {detalhe}".rstrip())
 
         total = Chamado.objects.count()
         if total:
@@ -46,9 +51,30 @@ class Command(BaseCommand):
         relatar("status-derivado-por-datas", not divergentes,
                 f"({len(divergentes)} divergentes: {divergentes[:5]})")
         if sem_abertura:
-            avisos.append("sem-data-abertura")
-            self.stdout.write(
-                f"[AVISO] sem-data-abertura ({sem_abertura} registros sem abertura)"
+            avisar("sem-data-abertura", f"({sem_abertura} registros sem abertura)")
+
+        desconhecidos = sorted(
+            {
+                item.andamento
+                for item in Chamado.objects.only("andamento")
+                if coluna_de(item.andamento) == "outros"
+            }
+        )
+        if desconhecidos:
+            avisar(
+                "andamento-desconhecido",
+                f"({len(desconhecidos)} valores: {desconhecidos[:5]})",
+            )
+
+        divergencias_kanban = [
+            item.ocor_id
+            for item in Chamado.objects.only("ocor_id", "andamento", "status")
+            if divergente(coluna_de(item.andamento), item.status)
+        ]
+        if divergencias_kanban:
+            avisar(
+                "divergencia-andamento-status",
+                f"({len(divergencias_kanban)} chamados: {divergencias_kanban[:5]})",
             )
 
         duplicados = list(

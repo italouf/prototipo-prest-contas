@@ -35,12 +35,12 @@ e estão pendentes de implementação; T01..T26 permanecem como regressão.
 | T26 | Detalhe em modal, fechamento por botão/Esc/backdrop e foco devolvido. | `tests/e2e/sgc/bi_sgc.spec.ts` | ✅ |
 | T27 | Normalização de `Andamento`: acento/caixa/espaços; desconhecido → `outros`. | `tests_kanban` unit | ✅ |
 | T28 | Agrupamento: totais por coluna, ordenação RN-BI-10, teto 12 e `restante` correto. | `tests_kanban` unit | ✅ |
-| T29 | Toggle default Tabela; `visao=quadro` renderiza quadro preservando filtros/KPIs/gráficos; push-url sem `page`. | contexto coberto em `tests_views.VisaoKanbanTests`; UI/E2E pendente L7-T3/T4 | 🟡 |
+| T29 | Toggle default Tabela; `visao=quadro` renderiza quadro preservando filtros/KPIs/gráficos; push-url sem `page`. | `tests_views.VisaoKanbanTests` + E2E | ✅ |
 | T30 | `coluna` filtra Tabela/KPIs/CSV, combina com filtros, slug inválido ignorado; em quadro é removido. | `tests_metrics`/`tests_views` | ✅ |
-| T31 | Quadro read-only: sem `draggable`/drag handlers; card abre modal por clique/Enter e devolve foco. | E2E | ⏳ |
-| T32 | Divergência andamento×status: badge ⚠; `auditar_bi_sgc` emite warning sem mudar exit code. | unit ✅; warning/commands pendente L7-T4 | 🟡 |
-| T33 | axe no quadro carregado/vazio; headings/contagens por coluna; `ul role=list`. | E2E | ⏳ |
-| T34 | Regressão: `apps.sgc` e `apps.core.tests_navegacao` sem falhas novas vs baseline; Tabela default sem mudança funcional. | suíte Django + E2E | ⏳ |
+| T31 | Quadro read-only: sem `draggable`/drag handlers; card abre modal por clique/Enter e devolve foco. | E2E (quadro é somente leitura) | ✅ |
+| T32 | Divergência andamento×status: badge ⚠; `auditar_bi_sgc` emite warning sem mudar exit code. | `tests_kanban` + `tests_commands` | ✅ |
+| T33 | axe no quadro carregado/vazio; headings/contagens por coluna; `ul role=list`. | E2E/axe | ✅ |
+| T34 | Regressão: `apps.sgc` e `apps.core.tests_navegacao` sem falhas novas vs baseline; Tabela default sem mudança funcional. | 118 Django + E2E 9; baseline de navegação mantido (4 falhas legadas) | ✅ |
 
 **Nota de determinismo:** o client aceita `page_size` interno; os testes de
 fronteira usam `page_size=2`. Produção usa 500.

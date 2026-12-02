@@ -1,7 +1,7 @@
 # SPEC — BI de Chamados SGC (site QUIIN)
 
 **Versão:** 1.1 (delta Kanban somente leitura — L7)
-**Status:** G7.0 aprovado em 2026-12-02; implementação L7-T1..T4 pendente; S0 de contrato ao vivo pendente de credenciais GTI
+**Status:** L7 implementado em 2026-12-02; S0 de contrato ao vivo pendente de credenciais GTI
 **Módulo:** `apps.sgc` · rota `/bi/sgc/` · namespace `sgc`
 **Documentos irmãos:** `docs/PLAN_BI_SGC.md`, `docs/TASKS_BI_SGC.md`, `docs/STATE_BI_SGC.md`, `specs/bi-sgc.md`
 
