@@ -848,6 +848,10 @@ Use o painel do Render para ver os logs do serviço. Verifique:
 | Documento | Conteúdo |
 |---|---|
 | `docs/sdd.md` | Software Design Document e escopo original. |
+| `docs/BRD.md` | Requisitos de negócio, objetivos, escopo, riscos e indicadores. |
+| `docs/PRD.md` | Requisitos de produto, personas, funcionalidades, regras e critérios de release. |
+| `docs/fluxo-usuario.md` | Jornadas por perfil, fluxos principais, exceções e matriz de permissões. |
+| `docs/esquema-banco-dados.md` | Modelo físico/lógico, dicionário de dados, ERs e invariantes. |
 | `docs/requisitos.md` | RF, RNF, RN, user stories e critérios de aceite. |
 | `docs/modelo-dados.md` | Entidades, relacionamentos e estados. |
 | `docs/decisoes.md` | Premissas, decisões técnicas e histórico. |
